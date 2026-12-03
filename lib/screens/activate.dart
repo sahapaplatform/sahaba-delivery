@@ -66,7 +66,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(10),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Image.asset('assets/logo.png', height: 110),
               const SizedBox(height: 16),

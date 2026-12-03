@@ -40,7 +40,9 @@ Future<void> sendLocation() async {
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  // Only for screenshot previews: a fixed `me` answer, no server calls, no timers.
+  final Map<String, dynamic>? previewMe;
+  const HomeScreen({super.key, this.previewMe});
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -76,6 +78,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (widget.previewMe != null) {
+      me = widget.previewMe;
+      return;
+    }
     WidgetsBinding.instance.addObserver(this);
     sub = offerEvents.stream.listen((_) => load());
     load();
@@ -260,19 +266,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final available = m['courier']?['is_available'] == true;
     final hasOrder = m['order'] != null;
     return [
-      head('حالتك'),
       Card(
         child: SwitchListTile(
+          dense: true,
+          visualDensity: VisualDensity.compact,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           value: available,
           onChanged: (busy || hasOrder || m['offer'] != null) ? null : toggle,
-          title: Text(available ? 'متاح لاستلام الطلبات' : 'مش متاح'),
-          subtitle: Text(hasOrder ? 'مقفول لحد ما تقفل طلبك الحالي' : (available ? 'هيجيلك إشعار برنين لما يوصل طلب' : 'شغّله عشان تستلم طلبات')),
+          title: Text(hasOrder ? 'متاح (مقفول لحد ما تقفل الطلب)' : (available ? 'متاح لاستلام الطلبات' : 'مش متاح')),
+          subtitle: hasOrder ? null : Text((available ? 'هيجيلك إشعار برنين لما يوصل طلب' : 'شغّله عشان تستلم طلبات')),
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 8),
       if (m['offer'] != null) ...[head('عرض طلب'), offerCard(Map<String, dynamic>.from(m['offer'] as Map))],
       if (m['order'] != null) ...[
-        head('طلبك الحالي'),
         OrderPanel(key: panelKey, order: Map<String, dynamic>.from(m['order'] as Map), onChanged: load),
       ],
       if (m['offer'] == null && m['order'] == null)
@@ -319,13 +326,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             if (m != null)
               IconButton(tooltip: 'الدعم', icon: const Icon(Icons.headset_mic_outlined), onPressed: supportMenu),
           ],
-          toolbarHeight: (m != null && tab == 0 && m['courier']['number'] != null) ? 72 : null,
           title: m == null
               ? const Text('مندوب سحابة')
               : tab == 0 && m['courier']['number'] != null
-                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  ? Row(children: [
                       Text(titles[tab]),
-                      Text('#${m['courier']['number']}  ${m['courier']['name']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                      const SizedBox(width: 10),
+                      Flexible(child: Text('#${m['courier']['number']}  ${m['courier']['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kMuted))),
                     ])
                   : Text(titles[tab])),
       bottomNavigationBar: NavigationBar(
@@ -341,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: [
+              child: ListView(padding: const EdgeInsets.all(10), children: [
                 if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
                 ...switch (tab) { 0 => homeTab(m), 1 => walletTab(m), _ => accountTab(m) },
               ]),

@@ -72,7 +72,7 @@ ThemeData buildAppTheme() {
       indicatorColor: kBrand.withValues(alpha: 0.12),
       elevation: 8,
       shadowColor: Colors.black26,
-      height: 68,
+      height: 64,
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
           color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
