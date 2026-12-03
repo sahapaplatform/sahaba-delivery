@@ -75,7 +75,7 @@ class OrderPanelState extends State<OrderPanel> {
           final p = await SharedPreferences.getInstance();
           await p.setString('pay_store_$id', ps);
           if (mounted) setState(() => payStore = ps);
-          if (mounted) await _info('ادفع للمتجر $ps');
+          if (mounted && (num.tryParse('${r['pay_store']}') ?? 0) > 0) await _info('ادفع للمتجر $ps');
         } else {
           if (mounted) await _info('تم التسليم. أجرك: ${money(r['courier_fee'])}');
         }
@@ -223,7 +223,7 @@ class OrderPanelState extends State<OrderPanel> {
           width: double.infinity,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
-          child: Text(o['is_partner'] == true ? 'متدفعش' : 'ادفع: ${money(o['pay_store_amount'])}',
+          child: Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع: ${money(o['pay_store_amount'])}' : 'متدفعش',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         ),
         const SizedBox(height: 10),
@@ -248,7 +248,7 @@ class OrderPanelState extends State<OrderPanel> {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (payStore != null && o['is_partner'] != true) Text('دفعت للمطعم: $payStore'),
+            if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للمطعم: $payStore'),
             Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة',
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
