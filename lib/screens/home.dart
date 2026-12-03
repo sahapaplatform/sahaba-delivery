@@ -1,0 +1,307 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../api.dart';
+import '../push.dart';
+import '../theme.dart';
+import 'activate.dart';
+import 'order_panel.dart';
+
+String money(dynamic v) {
+  final n = num.tryParse('$v') ?? 0;
+  final s = n.toStringAsFixed(2);
+  return '${s.endsWith('.00') ? s.substring(0, s.length - 3) : s} ج';
+}
+
+// Current position, or null when permission/GPS is not available.
+Future<Position?> currentPosition() async {
+  try {
+    var p = await Geolocator.checkPermission();
+    if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+    if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
+    return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> sendLocation() async {
+  final p = await currentPosition();
+  if (p == null) return;
+  try {
+    await Api.call('POST', 'courier/location', body: {'lat': p.latitude, 'lng': p.longitude, 'accuracy': p.accuracy});
+  } catch (_) {}
+}
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  Map<String, dynamic>? me;
+  String? error;
+  Timer? poll, locTimer, tick;
+  StreamSubscription? sub;
+  Duration skew = Duration.zero; // server clock minus phone clock
+  int? ringingFor; // offer expiry (ms) the alarm was started for
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    sub = offerEvents.stream.listen((_) => load());
+    load();
+    startPolling();
+    tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && me?['offer'] != null) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    poll?.cancel();
+    locTimer?.cancel();
+    tick?.cancel();
+    sub?.cancel();
+    super.dispose();
+  }
+
+  void startPolling() {
+    poll?.cancel();
+    poll = Timer.periodic(const Duration(seconds: 4), (_) => load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) {
+      load();
+      startPolling();
+    } else {
+      poll?.cancel(); // offers arrive by push while the app is in the background
+    }
+  }
+
+  Future<void> load() async {
+    try {
+      final j = await Api.call('GET', 'courier/me') as Map<String, dynamic>;
+      final st = DateTime.tryParse('${j['server_time']}');
+      if (st != null) skew = st.difference(DateTime.now());
+      if (!mounted) return;
+      setState(() {
+        me = j;
+        error = null;
+      });
+      syncLocationTimer();
+      syncAlarm();
+    } catch (e) {
+      if (mounted) setState(() => error = errText(e));
+    }
+  }
+
+  // Foreground safety net: if an offer is open and no alarm is ringing for it
+  // (push did not arrive), ring now. When no offer is open, make sure it is silent.
+  void syncAlarm() {
+    final offer = me?['offer'];
+    if (offer == null) {
+      if (ringingFor != null) {
+        ringingFor = null;
+        stopOfferAlarm();
+      }
+      return;
+    }
+    final exp = DateTime.parse('${offer['offer_expires_at']}').millisecondsSinceEpoch;
+    if (ringingFor != exp) {
+      ringingFor = exp;
+      ringOffer({
+        'expires_ms': '${exp - skew.inMilliseconds}',
+        'order_id': offer['id'],
+        'title': 'طلب جديد #${offer['order_number']}',
+        'body': 'الإجمالي ${offer['total']} ج',
+      });
+    }
+  }
+
+  void syncLocationTimer() {
+    final on = me?['courier']?['is_available'] == true;
+    if (on && locTimer == null) {
+      locTimer = Timer.periodic(const Duration(minutes: 5), (_) => sendLocation());
+    } else if (!on) {
+      locTimer?.cancel();
+      locTimer = null;
+    }
+  }
+
+  void toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> toggle(bool v) async {
+    setState(() => busy = true);
+    try {
+      if (v) await sendLocation();
+      await Api.call('POST', 'courier/available', body: {'available': v});
+      await load();
+    } catch (e) {
+      toast(errText(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> offerAction(String action) async {
+    final offer = me?['offer'];
+    if (offer == null) return;
+    setState(() => busy = true);
+    try {
+      await stopOfferAlarm();
+      ringingFor = null;
+      await Api.call('POST', 'courier/orders/${offer['id']}/$action', body: {});
+      if (action == 'accept') await sendLocation();
+      await load();
+    } catch (e) {
+      toast(errText(e));
+      await load();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> logout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تسجيل الخروج؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('خروج')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await unregisterPushToken();
+    await Api.forceLogout();
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const ActivateScreen()), (_) => false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = me;
+    final available = m?['courier']?['is_available'] == true;
+    final hasOrder = m?['order'] != null;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(m == null ? 'مندوب سحابة' : 'أهلاً ${m['courier']['name']}'),
+        actions: [IconButton(onPressed: logout, icon: const Icon(Icons.logout))],
+      ),
+      body: m == null
+          ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: load,
+              child: ListView(padding: const EdgeInsets.all(14), children: [
+                if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
+                Card(
+                  child: SwitchListTile(
+                    value: available,
+                    onChanged: (busy || hasOrder || m['offer'] != null) ? null : toggle,
+                    title: Text(available ? 'متاح لاستلام الطلبات' : 'مش متاح'),
+                    subtitle: Text(hasOrder ? 'مقفول لحد ما تقفل طلبك الحالي' : (available ? 'هيجيلك إشعار برنين لما يوصل طلب' : 'شغّله عشان تستلم طلبات')),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                BalanceBoxes(Map<String, dynamic>.from(m['balance'] as Map)),
+                const SizedBox(height: 12),
+                if (m['offer'] != null) offerCard(Map<String, dynamic>.from(m['offer'] as Map)),
+                if (m['order'] != null)
+                  OrderPanel(
+                    order: Map<String, dynamic>.from(m['order'] as Map),
+                    onChanged: load,
+                  ),
+                if (m['offer'] == null && m['order'] == null)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: Center(child: Text('مفيش طلبات دلوقتي', style: TextStyle(color: kMuted, fontSize: 16))),
+                  ),
+              ]),
+            ),
+    );
+  }
+
+  Widget offerCard(Map<String, dynamic> o) {
+    final exp = DateTime.parse('${o['offer_expires_at']}');
+    final now = DateTime.now().add(skew);
+    final left = exp.difference(now).inSeconds.clamp(0, 99999);
+    final mm = (left ~/ 60).toString();
+    final ss = (left % 60).toString().padLeft(2, '0');
+    return Card(
+      color: kBrandTint,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBrand, width: 1.5)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('طلب جديد #${o['order_number']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            Text('$mm:$ss', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kBrand)),
+          ]),
+          const SizedBox(height: 8),
+          Text('من: ${o['store_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', style: const TextStyle(color: kMuted)),
+          const SizedBox(height: 6),
+          Text('مسافة التوصيل: ${o['delivery_distance_km'] ?? '-'} كم'),
+          Text('إجمالي الطلب: ${money(o['total'])} · ${o['payment_method'] == 'cash' ? 'كاش' : 'مدفوع'}'),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: FilledButton(onPressed: busy || left == 0 ? null : () => offerAction('accept'), child: const Text('قبول')),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(onPressed: busy || left == 0 ? null : () => offerAction('decline'), child: const Text('رفض')),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+// Three boxes (order money / Sahaba fee / courier pay) and the net.
+class BalanceBoxes extends StatelessWidget {
+  final Map<String, dynamic> b;
+  const BalanceBoxes(this.b, {super.key});
+
+  Widget box(String label, dynamic v) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
+          child: Column(children: [
+            Text(label, style: const TextStyle(fontSize: 12, color: kMuted)),
+            const SizedBox(height: 4),
+            Text(money(v), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final net = num.tryParse('${b['net']}') ?? 0;
+    final line = net == 0 ? 'متصفّي' : (net > 0 ? 'معاك لسحابة ${money(net)}' : 'سحابة مدينة لك ${money(-net)}');
+    return Column(children: [
+      Row(children: [
+        box('فلوس الأكل', b['order_money']),
+        const SizedBox(width: 8),
+        box('رسوم سحابة', b['sahaba_fee']),
+        const SizedBox(width: 8),
+        box('أجرك', -(num.tryParse('${b['courier_pay']}') ?? 0)),
+      ]),
+      const SizedBox(height: 8),
+      Text('الصافي: $line', style: const TextStyle(fontWeight: FontWeight.w700)),
+    ]);
+  }
+}

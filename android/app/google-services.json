@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "851719013407",
+    "project_id": "menue-df707",
+    "storage_bucket": "menue-df707.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:851719013407:android:aacf9f0e36427ae8c4412a",
+        "android_client_info": {
+          "package_name": "app.sahaba.courier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZvcRDNtpsYFS-ZtXCLSEBczNimVtVYfI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
