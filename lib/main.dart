@@ -9,9 +9,11 @@ import 'push.dart';
 import 'screens/activate.dart';
 import 'screens/home.dart';
 import 'theme.dart';
+import 'viewport_stub.dart' if (dart.library.js_interop) 'viewport_web.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  lockViewport();
   FlutterError.onError = (d) => debugPrint('flutter error: ${d.exceptionAsString()}');
   final prefs = await SharedPreferences.getInstance();
   Api.token = prefs.getString('token');
