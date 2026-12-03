@@ -233,13 +233,20 @@ class _OrderPanelState extends State<OrderPanel> {
           Expanded(child: btn('كلّم المتجر', () => callPhone(o['store_phone']))),
         ]),
         const SizedBox(height: 10),
-        if ((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
-            child: Text('ادفع للمتجر: ${money(o['pay_store_amount'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-          ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                o['is_partner'] == true
+                    ? 'ما تدفعش للمطعم (مطعم شريك، سحابة بتحاسبه)'
+                    : 'ادفع للمطعم: ${money(o['pay_store_amount'])}',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            if (o['is_partner'] != true && !cash)
+              const Text('الطلب مدفوع أونلاين، والمبلغ بيتسجّل في تسويتك', style: TextStyle(color: kMuted)),
+          ]),
+        ),
         const SizedBox(height: 10),
         if (!atStore) btn('وصلت المتجر', () => arrived('store'), outlined: false),
         if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
@@ -264,8 +271,9 @@ class _OrderPanelState extends State<OrderPanel> {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (payStore != null) Text('دفعت للمتجر: $payStore'),
-            Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'الطلب مدفوع، متحصّلش حاجة'),
+            if (payStore != null && o['is_partner'] != true) Text('دفعت للمطعم: $payStore'),
+            Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'الطلب مدفوع أونلاين، متحصّلش حاجة من العميل',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
         const SizedBox(height: 10),
