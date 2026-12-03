@@ -280,16 +280,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             subtitle: m['courier']['number'] == null ? null : Text('رقم المندوب: #${m['courier']['number']}'),
           ),
         ),
-        if ('${m['support_whatsapp'] ?? ''}'.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.support_agent, color: Colors.green),
-              title: const Text('تواصل مع الدعم (واتساب)'),
-              onTap: () => launchUrl(Uri.parse('https://wa.me/${m['support_whatsapp']}'), mode: LaunchMode.externalApplication),
-            ),
-          ),
-        ],
         const SizedBox(height: 8),
         Card(
           child: ListTile(
@@ -306,6 +296,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     const titles = ['الرئيسية', 'المحفظة', 'حسابي'];
     return Scaffold(
       appBar: AppBar(
+          actions: [
+            if (m != null && '${m['support_whatsapp'] ?? ''}'.isNotEmpty)
+              IconButton(
+                tooltip: 'الدعم',
+                icon: const Icon(Icons.headset_mic_outlined),
+                onPressed: () => launchUrl(Uri.parse('https://wa.me/${m['support_whatsapp']}'), mode: LaunchMode.externalApplication),
+              ),
+          ],
           toolbarHeight: (m != null && tab == 0 && m['courier']['number'] != null) ? 72 : null,
           title: m == null
               ? const Text('مندوب سحابة')

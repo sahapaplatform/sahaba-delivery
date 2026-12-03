@@ -233,6 +233,14 @@ class _OrderPanelState extends State<OrderPanel> {
           Expanded(child: btn('كلّم المتجر', () => callPhone(o['store_phone']))),
         ]),
         const SizedBox(height: 10),
+        if ((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
+            child: Text('ادفع للمتجر: ${money(o['pay_store_amount'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ),
+        const SizedBox(height: 10),
         if (!atStore) btn('وصلت المتجر', () => arrived('store'), outlined: false),
         if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
         const SizedBox(height: 8),
