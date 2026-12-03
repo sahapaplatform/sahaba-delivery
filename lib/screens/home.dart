@@ -128,13 +128,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  // While an order is open: report every courier.location_seconds (admin setting, battery friendly).
+  // Otherwise only every 5 minutes while available, so dispatch still knows roughly where he is.
+  int locEvery = 0;
   void syncLocationTimer() {
-    final on = me?['courier']?['is_available'] == true;
-    if (on && locTimer == null) {
-      locTimer = Timer.periodic(const Duration(minutes: 5), (_) => sendLocation());
-    } else if (!on) {
+    final hasOrder = me?['order'] != null;
+    final on = hasOrder || me?['courier']?['is_available'] == true;
+    final secs = hasOrder ? (int.tryParse('${me?['location_seconds']}') ?? 45).clamp(15, 300) : 300;
+    if (!on) {
       locTimer?.cancel();
       locTimer = null;
+      locEvery = 0;
+    } else if (locTimer == null || locEvery != secs) {
+      locTimer?.cancel();
+      locEvery = secs;
+      locTimer = Timer.periodic(Duration(seconds: secs), (_) => sendLocation());
+      if (hasOrder) sendLocation();
     }
   }
 

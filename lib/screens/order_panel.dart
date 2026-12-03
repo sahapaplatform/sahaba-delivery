@@ -75,7 +75,9 @@ class _OrderPanelState extends State<OrderPanel> {
       });
 
   Future<void> verify(String purpose) => run(() async {
-        final r = await Api.call('POST', 'courier/orders/$id/verify', body: {'purpose': purpose, 'code': code.text.trim()});
+        final pos = await currentPosition();
+        final r = await Api.call('POST', 'courier/orders/$id/verify',
+            body: {'purpose': purpose, 'code': code.text.trim(), if (pos != null) 'lat': pos.latitude, if (pos != null) 'lng': pos.longitude});
         if (r['ok'] != true) {
           setState(() => msg = r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
               ? 'الكود اتقفل، كلّم الأدمن'
