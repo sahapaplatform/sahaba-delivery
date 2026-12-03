@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'gate.dart';
 import 'push.dart';
 import 'screens/activate.dart';
 import 'screens/home.dart';
@@ -34,7 +35,7 @@ class CourierApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'مندوب سحابة',
       locale: const Locale('ar'),
-      builder: (ctx, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      builder: (ctx, child) => Directionality(textDirection: TextDirection.rtl, child: PermissionGate(child: child!)),
       theme: buildAppTheme(),
       home: Api.token != null ? const HomeScreen() : const ActivateScreen(),
     );

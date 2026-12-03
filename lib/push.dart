@@ -88,6 +88,8 @@ Future<void> setupPush() async {
   final android = notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   await android?.deleteNotificationChannel(offerChannel.id);
   await android?.createNotificationChannel(offerChannel);
+  // channel used by plain admin notifications (order assigned / taken back)
+  await android?.createNotificationChannel(const AndroidNotificationChannel('orders_alarm', 'تنبيهات الطلبات', importance: Importance.high));
   FirebaseMessaging.onMessage.listen((m) async {
     if (m.data['type'] == 'courier_offer') await ringOffer(m.data);
     offerEvents.add(null);

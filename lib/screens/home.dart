@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -69,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     poll?.cancel();
     locTimer?.cancel();
+    keepAlive?.cancel();
     tick?.cancel();
     sub?.cancel();
     super.dispose();
@@ -132,9 +134,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // While an order is open: report every courier.location_seconds (admin setting, battery friendly).
   // Otherwise only every 5 minutes while available, so dispatch still knows roughly where he is.
   int locEvery = 0;
+  // Android: a foreground-service location stream keeps the app alive (and reporting) with the screen off.
+  StreamSubscription<Position>? keepAlive;
+  String keepKey = '';
+  void syncKeepAlive(bool on, bool hasOrder, int secs) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final key = on ? '$hasOrder' : '';
+    if (key == keepKey) return;
+    keepKey = key;
+    keepAlive?.cancel();
+    keepAlive = null;
+    if (!on) return;
+    keepAlive = Geolocator.getPositionStream(
+      locationSettings: AndroidSettings(
+        accuracy: LocationAccuracy.medium,
+        intervalDuration: Duration(seconds: secs),
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: 'مندوب سحابة',
+          notificationText: hasOrder ? 'في طلب شغال، الموقع شغال' : 'متاح لاستلام الطلبات',
+          enableWakeLock: true,
+          setOngoing: true,
+        ),
+      ),
+    ).listen((_) {}, onError: (_) {});
+  }
+
   void syncLocationTimer() {
     final hasOrder = me?['order'] != null;
     final on = hasOrder || me?['courier']?['is_available'] == true;
+    syncKeepAlive(on, hasOrder, (int.tryParse('${me?['location_seconds']}') ?? 45).clamp(15, 300));
     final secs = hasOrder ? (int.tryParse('${me?['location_seconds']}') ?? 45).clamp(15, 300) : 300;
     if (!on) {
       locTimer?.cancel();
