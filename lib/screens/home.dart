@@ -190,15 +190,80 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  int tab = 0;
+
+  Widget head(String s) => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 10),
+        child: Text(s, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kMuted)),
+      );
+
+  // Tab 1: availability switch, then the open offer / current order.
+  List<Widget> homeTab(Map<String, dynamic> m) {
+    final available = m['courier']?['is_available'] == true;
+    final hasOrder = m['order'] != null;
+    return [
+      head('حالتك'),
+      Card(
+        child: SwitchListTile(
+          value: available,
+          onChanged: (busy || hasOrder || m['offer'] != null) ? null : toggle,
+          title: Text(available ? 'متاح لاستلام الطلبات' : 'مش متاح'),
+          subtitle: Text(hasOrder ? 'مقفول لحد ما تقفل طلبك الحالي' : (available ? 'هيجيلك إشعار برنين لما يوصل طلب' : 'شغّله عشان تستلم طلبات')),
+        ),
+      ),
+      const SizedBox(height: 14),
+      if (m['offer'] != null) ...[head('عرض طلب'), offerCard(Map<String, dynamic>.from(m['offer'] as Map))],
+      if (m['order'] != null) ...[
+        head('طلبك الحالي'),
+        OrderPanel(order: Map<String, dynamic>.from(m['order'] as Map), onChanged: load),
+      ],
+      if (m['offer'] == null && m['order'] == null)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(child: Text('مفيش طلبات دلوقتي', style: TextStyle(color: kMuted, fontSize: 16))),
+        ),
+    ];
+  }
+
+  // Tab 2: the three boxes and the net, nothing else.
+  List<Widget> walletTab(Map<String, dynamic> m) => [
+        head('حسابك مع سحابة'),
+        BalanceBoxes(Map<String, dynamic>.from(m['balance'] as Map)),
+      ];
+
+  // Tab 3: who is logged in, and logout.
+  List<Widget> accountTab(Map<String, dynamic> m) => [
+        head('حسابي'),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.person_outline),
+            title: Text('${m['courier']['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text('تسجيل الخروج', style: TextStyle(color: Colors.red)),
+            onTap: logout,
+          ),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final m = me;
-    final available = m?['courier']?['is_available'] == true;
-    final hasOrder = m?['order'] != null;
+    const titles = ['الرئيسية', 'المحفظة', 'حسابي'];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(m == null ? 'مندوب سحابة' : 'أهلاً ${m['courier']['name']}'),
-        actions: [IconButton(onPressed: logout, icon: const Icon(Icons.logout))],
+      appBar: AppBar(title: Text(m == null ? 'مندوب سحابة' : titles[tab])),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.two_wheeler_outlined), selectedIcon: Icon(Icons.two_wheeler), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'المحفظة'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+        ],
       ),
       body: m == null
           ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
@@ -206,28 +271,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onRefresh: load,
               child: ListView(padding: const EdgeInsets.all(14), children: [
                 if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
-                Card(
-                  child: SwitchListTile(
-                    value: available,
-                    onChanged: (busy || hasOrder || m['offer'] != null) ? null : toggle,
-                    title: Text(available ? 'متاح لاستلام الطلبات' : 'مش متاح'),
-                    subtitle: Text(hasOrder ? 'مقفول لحد ما تقفل طلبك الحالي' : (available ? 'هيجيلك إشعار برنين لما يوصل طلب' : 'شغّله عشان تستلم طلبات')),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                BalanceBoxes(Map<String, dynamic>.from(m['balance'] as Map)),
-                const SizedBox(height: 12),
-                if (m['offer'] != null) offerCard(Map<String, dynamic>.from(m['offer'] as Map)),
-                if (m['order'] != null)
-                  OrderPanel(
-                    order: Map<String, dynamic>.from(m['order'] as Map),
-                    onChanged: load,
-                  ),
-                if (m['offer'] == null && m['order'] == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: Text('مفيش طلبات دلوقتي', style: TextStyle(color: kMuted, fontSize: 16))),
-                  ),
+                ...switch (tab) { 0 => homeTab(m), 1 => walletTab(m), _ => accountTab(m) },
               ]),
             ),
     );
