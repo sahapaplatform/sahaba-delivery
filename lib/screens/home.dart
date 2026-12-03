@@ -263,21 +263,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // Tab 1: availability switch, then the open offer / current order.
   List<Widget> homeTab(Map<String, dynamic> m) {
-    final available = m['courier']?['is_available'] == true;
-    final hasOrder = m['order'] != null;
     return [
-      Card(
-        child: SwitchListTile(
-          dense: true,
-          visualDensity: VisualDensity.compact,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          value: available,
-          onChanged: (busy || hasOrder || m['offer'] != null) ? null : toggle,
-          title: Text(hasOrder ? 'متاح (مقفول لحد ما تقفل الطلب)' : (available ? 'متاح لاستلام الطلبات' : 'مش متاح')),
-          subtitle: hasOrder ? null : Text((available ? 'هيجيلك إشعار برنين لما يوصل طلب' : 'شغّله عشان تستلم طلبات')),
-        ),
-      ),
-      const SizedBox(height: 8),
       if (m['offer'] != null) ...[head('عرض طلب'), offerCard(Map<String, dynamic>.from(m['offer'] as Map))],
       if (m['order'] != null) ...[
         OrderPanel(key: panelKey, order: Map<String, dynamic>.from(m['order'] as Map), onChanged: load),
@@ -316,27 +302,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ];
 
+  // Availability lives in the app bar. It is locked while an offer or an order is open.
+  Widget availabilitySwitch(Map<String, dynamic> m) {
+    final available = m['courier']?['is_available'] == true;
+    final locked = busy || m['order'] != null || m['offer'] != null;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Text(available ? 'متاح' : 'مش متاح', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: available ? kBrand : kMuted)),
+      Transform.scale(scale: 0.75, child: Switch(value: available, onChanged: locked ? null : toggle)),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = me;
     const titles = ['الرئيسية', 'المحفظة', 'حسابي'];
     return Scaffold(
       appBar: AppBar(
+          toolbarHeight: 44,
           actions: [
+            if (m != null && tab == 0) availabilitySwitch(m),
             if (m != null)
-              IconButton(tooltip: 'الدعم', icon: const Icon(Icons.headset_mic_outlined), onPressed: supportMenu),
+              IconButton(
+                  tooltip: 'الدعم',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 22,
+                  icon: const Icon(Icons.headset_mic_outlined),
+                  onPressed: supportMenu),
+            const SizedBox(width: 4),
           ],
           title: m == null
               ? const Text('مندوب سحابة')
               : tab == 0 && m['courier']['number'] != null
                   ? Row(children: [
-                      Text(titles[tab]),
-                      const SizedBox(width: 10),
-                      Flexible(child: Text('#${m['courier']['number']}  ${m['courier']['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kMuted))),
+                      Text(titles[tab], style: const TextStyle(fontSize: 16)),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text('#${m['courier']['number']}  ${m['courier']['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kMuted))),
                     ])
-                  : Text(titles[tab])),
+                  : Text(titles[tab], style: const TextStyle(fontSize: 16))),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.two_wheeler_outlined), selectedIcon: Icon(Icons.two_wheeler), label: 'الرئيسية'),
@@ -369,7 +374,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('طلب جديد #${o['order_number']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            Expanded(child: Text('طلب جديد #${o['order_number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
             Text('$mm:$ss', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kBrand)),
           ]),
           const SizedBox(height: 8),
@@ -382,11 +387,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Row(children: [
             Expanded(
               flex: 2,
-              child: SizedBox(height: 56, child: FilledButton(onPressed: busy || left == 0 ? null : () => offerAction('accept'), child: const Text('قبول', style: TextStyle(fontSize: 17)))),
+              child: SizedBox(height: 48, child: FilledButton(onPressed: busy || left == 0 ? null : () => offerAction('accept'), child: const Text('قبول', style: TextStyle(fontSize: 15)))),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: SizedBox(height: 56, child: OutlinedButton(onPressed: busy || left == 0 ? null : () => offerAction('decline'), child: const Text('رفض', style: TextStyle(fontSize: 17)))),
+              child: SizedBox(height: 48, child: OutlinedButton(onPressed: busy || left == 0 ? null : () => offerAction('decline'), child: const Text('رفض', style: TextStyle(fontSize: 15)))),
             ),
           ]),
         ]),
@@ -407,7 +412,7 @@ class BalanceBoxes extends StatelessWidget {
           child: Column(children: [
             Text(label, style: const TextStyle(fontSize: 13, color: kMuted)),
             const SizedBox(height: 8),
-            Text(money(v), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+            Text(money(v), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
       );
@@ -429,7 +434,7 @@ class BalanceBoxes extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(12)),
-        child: Text('الصافي: $line', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        child: Text('الصافي: $line', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       ),
     ]);
   }

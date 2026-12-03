@@ -155,29 +155,29 @@ class OrderPanelState extends State<OrderPanel> {
             keyboardType: TextInputType.number,
             maxLength: 4,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 24, letterSpacing: 8, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 20, letterSpacing: 6, fontWeight: FontWeight.w800),
             decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(fontSize: 13, letterSpacing: 0, fontWeight: FontWeight.w500),
+                hintStyle: const TextStyle(fontSize: 12, letterSpacing: 0, fontWeight: FontWeight.w500),
                 border: const OutlineInputBorder(),
                 counterText: '',
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8)),
+                contentPadding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8)),
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(flex: 5, child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
+        Expanded(flex: 5, child: SizedBox(height: 46, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
       ]);
 
   Widget btn(String t, VoidCallback f, {bool outlined = true, Color? color}) => SizedBox(
         width: double.infinity,
-        height: 44,
+        height: 40,
         child: outlined
             ? OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), foregroundColor: color, textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 40), foregroundColor: color, textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 onPressed: busy ? null : f,
                 child: Text(t))
-            : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(48, 44)), onPressed: busy ? null : f, child: Text(t)),
+            : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(48, 40)), onPressed: busy ? null : f, child: Text(t)),
       );
 
   String itemLine(dynamic i) =>
@@ -189,7 +189,7 @@ class OrderPanelState extends State<OrderPanel> {
     return [
       const Text('تفاصيل الطلب (راجعها مع التاجر)', style: TextStyle(fontWeight: FontWeight.w800, color: kMuted, fontSize: 13)),
       const SizedBox(height: 2),
-      for (final i in shown) Text(itemLine(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      for (final i in shown) Text(itemLine(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
       if (items.length > shown.length)
         InkWell(
           onTap: () => showDialog<void>(
@@ -219,7 +219,7 @@ class OrderPanelState extends State<OrderPanel> {
 
     Widget stepChip(int n, String label, bool done, bool current) => Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
             decoration: BoxDecoration(
               color: current ? kBrand : (done ? kBrandTint : Colors.white),
               borderRadius: BorderRadius.circular(12),
@@ -228,14 +228,14 @@ class OrderPanelState extends State<OrderPanel> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(done ? Icons.check_circle : Icons.circle_outlined, size: 16, color: current ? Colors.white : kBrand),
               const SizedBox(width: 6),
-              Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: current ? Colors.white : kInk)),
+              Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: current ? Colors.white : kInk)),
             ]),
           ),
         );
 
     final children = <Widget>[
       Row(children: [
-        Text('#${o['order_number']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text('#${o['order_number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(width: 8),
         if (!failed) ...[
           stepChip(1, 'استلام', pickedUp, !pickedUp),
@@ -265,7 +265,7 @@ class OrderPanelState extends State<OrderPanel> {
       ]);
     } else if (!pickedUp) {
       children.addAll([
-        Text('استلم من التاجر: ${o['store_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        Text('استلم من التاجر: ${o['store_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
         const SizedBox(height: 6),
         Row(children: [
@@ -279,9 +279,9 @@ class OrderPanelState extends State<OrderPanel> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
           child: Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -292,7 +292,7 @@ class OrderPanelState extends State<OrderPanel> {
                 color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
             const SizedBox(width: 8),
             Text(o['status'] == 'ready' ? 'الطلب جاهز، اطلع استلمه' : 'التاجر لسه بيجهّز الطلب',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
           ]),
         ),
         const SizedBox(height: 8),
@@ -322,7 +322,7 @@ class OrderPanelState extends State<OrderPanel> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للتاجر: $payStore', style: const TextStyle(fontSize: 14)),
             Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
         const SizedBox(height: 8),

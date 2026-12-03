@@ -55,7 +55,7 @@ ThemeData buildAppTheme() {
       shadowColor: kLine,
       centerTitle: false,
       titleTextStyle:
-          TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kInk),
+          TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -72,11 +72,11 @@ ThemeData buildAppTheme() {
       indicatorColor: kBrand.withValues(alpha: 0.12),
       elevation: 8,
       shadowColor: Colors.black26,
-      height: 64,
+      height: 56,
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
+          size: 22, color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-          fontSize: 12,
+          fontSize: 11,
           fontWeight:
               states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
           color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
@@ -101,16 +101,16 @@ ThemeData buildAppTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: kBrand,
         foregroundColor: Colors.white,
-        minimumSize: const Size(48, 54),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: kBrand,
-        minimumSize: const Size(48, 54),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         side: const BorderSide(color: kBrand),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
