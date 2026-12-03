@@ -46,6 +46,50 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  final panelKey = GlobalKey<OrderPanelState>();
+
+  // Headset menu: support chat + the order problems (same server calls as before).
+  void supportMenu() {
+    final m = me;
+    final o = m?['order'] as Map?;
+    final wa = '${m?['support_whatsapp'] ?? ''}';
+    final picked = o != null && o['pickup_verified_at'] != null && o['courier_failed_at'] == null;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (wa.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.chat_outlined),
+              title: const Text('كلّم الدعم'),
+              onTap: () {
+                Navigator.pop(c);
+                launchUrl(Uri.parse('https://wa.me/$wa'), mode: LaunchMode.externalApplication);
+              },
+            ),
+          if (o != null && o['courier_failed_at'] == null)
+            ListTile(
+              leading: Icon(Icons.report_problem_outlined, color: Colors.orange.shade800),
+              title: const Text('مشكلة في الطلب (الأدمن يقرر)'),
+              onTap: () {
+                Navigator.pop(c);
+                panelKey.currentState?.storeProblem();
+              },
+            ),
+          if (picked)
+            ListTile(
+              leading: const Icon(Icons.person_off_outlined, color: Colors.red),
+              title: const Text('العميل مبيردش / رفض الاستلام'),
+              onTap: () {
+                Navigator.pop(c);
+                panelKey.currentState?.fail();
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+
   Map<String, dynamic>? me;
   String? error;
   Timer? poll, locTimer, tick;
@@ -254,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (m['offer'] != null) ...[head('عرض طلب'), offerCard(Map<String, dynamic>.from(m['offer'] as Map))],
       if (m['order'] != null) ...[
         head('طلبك الحالي'),
-        OrderPanel(order: Map<String, dynamic>.from(m['order'] as Map), onChanged: load),
+        OrderPanel(key: panelKey, order: Map<String, dynamic>.from(m['order'] as Map), onChanged: load),
       ],
       if (m['offer'] == null && m['order'] == null)
         const Padding(
@@ -297,12 +341,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(
           actions: [
-            if (m != null && '${m['support_whatsapp'] ?? ''}'.isNotEmpty)
-              IconButton(
-                tooltip: 'الدعم',
-                icon: const Icon(Icons.headset_mic_outlined),
-                onPressed: () => launchUrl(Uri.parse('https://wa.me/${m['support_whatsapp']}'), mode: LaunchMode.externalApplication),
-              ),
+            if (m != null)
+              IconButton(tooltip: 'الدعم', icon: const Icon(Icons.headset_mic_outlined), onPressed: supportMenu),
           ],
           toolbarHeight: (m != null && tab == 0 && m['courier']['number'] != null) ? 72 : null,
           title: m == null

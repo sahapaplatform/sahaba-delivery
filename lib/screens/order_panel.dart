@@ -24,10 +24,10 @@ class OrderPanel extends StatefulWidget {
   final Future<void> Function() onChanged;
   const OrderPanel({super.key, required this.order, required this.onChanged});
   @override
-  State<OrderPanel> createState() => _OrderPanelState();
+  State<OrderPanel> createState() => OrderPanelState();
 }
 
-class _OrderPanelState extends State<OrderPanel> {
+class OrderPanelState extends State<OrderPanel> {
   final code = TextEditingController();
   bool busy = false;
   String? msg;
@@ -95,6 +95,7 @@ class _OrderPanelState extends State<OrderPanel> {
 
   // Customer did not answer / refused: the full failure rule applies (admin only handles "other problem").
   Future<void> fail() async {
+    if (busy) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -228,8 +229,6 @@ class _OrderPanelState extends State<OrderPanel> {
         const SizedBox(height: 10),
         if (!atStore) const Text('خانة الكود هتظهر أول ما توصل المتجر', style: TextStyle(color: kMuted)),
         if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
-        const SizedBox(height: 8),
-        btn('مشكلة في المتجر', storeProblem, color: Colors.orange.shade800),
       ]);
     } else {
       final addr = [
@@ -263,10 +262,6 @@ class _OrderPanelState extends State<OrderPanel> {
         const SizedBox(height: 10),
         if (!atCustomer) const Text('خانة الكود هتظهر أول ما توصل للعميل', style: TextStyle(color: kMuted)),
         if (atCustomer) codeBox('كود التسليم من العميل', () => verify('delivery'), 'تم التسليم'),
-        const SizedBox(height: 8),
-        btn('العميل مبيردش / رفض الاستلام', fail, color: Colors.red),
-        const SizedBox(height: 8),
-        btn('مشكلة تانية (الأدمن يقرر)', storeProblem, color: Colors.orange.shade800),
       ]);
     }
 
