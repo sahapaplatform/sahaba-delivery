@@ -1,0 +1,26 @@
+name: Deploy courier web preview to Firebase Hosting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Add web target
+        run: flutter create --platforms web --project-name courier .
+      - run: flutter pub get
+      - run: flutter build web --release --no-web-resources-cdn
+      - name: Deploy credentials
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Deploy
+        run: npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
