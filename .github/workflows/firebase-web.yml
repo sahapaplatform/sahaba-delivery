@@ -1,8 +1,12 @@
-name: Deploy courier web preview to Firebase Hosting
+name: Deploy courier web to Firebase Hosting
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'live or preview'
+        default: 'preview'
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -23,4 +27,11 @@ jobs:
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
       - name: Deploy
-        run: npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
+        env:
+          TARGET: ${{ github.event.inputs.target || 'preview' }}
+        run: |
+          if [ "$TARGET" = "live" ]; then
+            npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
+          else
+            npx -y firebase-tools@latest hosting:channel:deploy preview --project menue-df707 --expires 30d --non-interactive
+          fi
