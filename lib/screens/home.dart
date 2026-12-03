@@ -10,7 +10,8 @@ import 'activate.dart';
 import 'order_panel.dart';
 
 String money(dynamic v) {
-  final n = num.tryParse('$v') ?? 0;
+  var n = num.tryParse('$v') ?? 0;
+  if (n == 0) n = 0; // avoid "-0"
   final s = n.toStringAsFixed(2);
   return '${s.endsWith('.00') ? s.substring(0, s.length - 3) : s} ج';
 }
@@ -247,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: ListTile(
             leading: const Icon(Icons.person_outline),
             title: Text('${m['courier']['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: m['courier']['number'] == null ? null : Text('رقم المندوب: #${m['courier']['number']}'),
           ),
         ),
         const SizedBox(height: 8),
@@ -264,7 +266,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final m = me;
     const titles = ['الرئيسية', 'المحفظة', 'حسابي'];
     return Scaffold(
-      appBar: AppBar(title: Text(m == null ? 'مندوب سحابة' : titles[tab])),
+      appBar: AppBar(
+          title: m == null
+              ? const Text('مندوب سحابة')
+              : tab == 0 && m['courier']['number'] != null
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(titles[tab]),
+                      Text('#${m['courier']['number']}  ${m['courier']['name']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                    ])
+                  : Text(titles[tab])),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
