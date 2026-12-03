@@ -395,12 +395,12 @@ class BalanceBoxes extends StatelessWidget {
 
   Widget box(String label, dynamic v) => Expanded(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
           child: Column(children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: kMuted)),
-            const SizedBox(height: 4),
-            Text(money(v), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            Text(label, style: const TextStyle(fontSize: 13, color: kMuted)),
+            const SizedBox(height: 8),
+            Text(money(v), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
           ]),
         ),
       );
@@ -417,8 +417,13 @@ class BalanceBoxes extends StatelessWidget {
         const SizedBox(width: 8),
         box('أجرك', -(num.tryParse('${b['courier_pay']}') ?? 0)),
       ]),
-      const SizedBox(height: 8),
-      Text('الصافي: $line', style: const TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 14),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(12)),
+        child: Text('الصافي: $line', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      ),
     ]);
   }
 }

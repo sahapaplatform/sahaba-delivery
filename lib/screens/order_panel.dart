@@ -282,6 +282,7 @@ class OrderPanelState extends State<OrderPanel> {
         if ('${o['customer_notes'] ?? ''}'.isNotEmpty) Text('ملاحظات: ${o['customer_notes']}', style: const TextStyle(color: kMuted)),
         const SizedBox(height: 8),
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
