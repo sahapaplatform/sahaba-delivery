@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
@@ -279,6 +280,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             subtitle: m['courier']['number'] == null ? null : Text('رقم المندوب: #${m['courier']['number']}'),
           ),
         ),
+        if ('${m['support_whatsapp'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.support_agent, color: Colors.green),
+              title: const Text('تواصل مع الدعم (واتساب)'),
+              onTap: () => launchUrl(Uri.parse('https://wa.me/${m['support_whatsapp']}'), mode: LaunchMode.externalApplication),
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Card(
           child: ListTile(
