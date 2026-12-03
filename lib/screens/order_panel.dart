@@ -6,14 +6,6 @@ import '../api.dart';
 import '../theme.dart';
 import 'home.dart';
 
-const _failReasons = {
-  'customer_no_answer': 'العميل مبيردش',
-  'customer_refused': 'العميل رفض الاستلام',
-  'wrong_address': 'العنوان غلط أو مش موجود',
-  'customer_cancelled': 'العميل ألغى',
-  'other': 'سبب تاني',
-};
-
 Future<void> openMap(dynamic lat, dynamic lng) async {
   final la = num.tryParse('$lat'), ln = num.tryParse('$lng');
   if (la == null || ln == null) return;
@@ -114,33 +106,26 @@ class _OrderPanelState extends State<OrderPanel> {
         await widget.onChanged();
       });
 
+  // Customer did not answer / refused: the full failure rule applies (admin only handles "other problem").
   Future<void> fail() async {
-    String? reason;
-    await showDialog<void>(
+    final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('سبب فشل الطلب'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final e in _failReasons.entries)
-            ListTile(
-              title: Text(e.value),
-              onTap: () {
-                reason = e.key;
-                Navigator.pop(c);
-              },
-            ),
-        ]),
+        title: const Text('العميل مبيردش أو رفض الاستلام؟'),
+        content: const Text('هتسجّل فشل الطلب وترجّعه للمتجر.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أيوه، سجّل الفشل')),
+        ],
       ),
     );
-    if (reason == null || !mounted) return;
+    if (ok != true || !mounted) return;
     run(() async {
       final pos = await currentPosition();
       final r = await Api.call('POST', 'courier/orders/$id/fail',
-          body: {'reason': reason, 'lat': pos?.latitude, 'lng': pos?.longitude});
+          body: {'reason': 'customer_no_answer', 'lat': pos?.latitude, 'lng': pos?.longitude});
       if (mounted) {
-        await _info(r['kind'] == 'failed_after_pickup'
-            ? 'رجّع الطلب للمتجر واطلب منه كود الإرجاع. أجرك: ${money(r['courier_fee'])}'
-            : 'اتسجل. أجرك: ${money(r['courier_fee'])}');
+        await _info('رجّع الطلب للمتجر واطلب منه كود الإرجاع. أجرك: ${money(r['courier_fee'])}');
       }
       await widget.onChanged();
     });
@@ -151,7 +136,7 @@ class _OrderPanelState extends State<OrderPanel> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('مشكلة في المتجر'),
+        title: const Text('إبلاغ الأدمن بمشكلة'),
         content: TextField(controller: c, maxLength: 200, decoration: const InputDecoration(hintText: 'اكتب المشكلة (مقفول، مش جاهز...)')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
@@ -233,8 +218,6 @@ class _OrderPanelState extends State<OrderPanel> {
         if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
         const SizedBox(height: 8),
         btn('مشكلة في المتجر', storeProblem, color: Colors.orange.shade800),
-        const SizedBox(height: 8),
-        btn('مقدرش أكمّل الطلب', fail, color: Colors.red),
       ]);
     } else {
       final addr = [
@@ -267,7 +250,9 @@ class _OrderPanelState extends State<OrderPanel> {
         if (!atCustomer) btn('وصلت للعميل', () => arrived('customer'), outlined: false),
         if (atCustomer) codeBox('كود التسليم من العميل', () => verify('delivery'), 'تم التسليم'),
         const SizedBox(height: 8),
-        btn('العميل مستلمش / فشل التوصيل', fail, color: Colors.red),
+        btn('العميل مبيردش / رفض الاستلام', fail, color: Colors.red),
+        const SizedBox(height: 8),
+        btn('مشكلة تانية (الأدمن يقرر)', storeProblem, color: Colors.orange.shade800),
       ]);
     }
 
