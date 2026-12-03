@@ -59,21 +59,6 @@ class _OrderPanelState extends State<OrderPanel> {
     }
   }
 
-  Future<void> arrived(String place) => run(() async {
-        final pos = await currentPosition();
-        if (pos == null) {
-          setState(() => msg = 'شغّل اللوكيشن عشان نتأكد إنك وصلت');
-          return;
-        }
-        final r = await Api.call('POST', 'courier/orders/$id/arrived',
-            body: {'place': place, 'lat': pos.latitude, 'lng': pos.longitude});
-        if (r['ok'] == false) {
-          setState(() => msg = 'لسه بعيد (${r['distance_m']} متر). لازم تبقى جوه ٥٠ متر');
-          return;
-        }
-        await widget.onChanged();
-      });
-
   Future<void> verify(String purpose) => run(() async {
         final pos = await currentPosition();
         final r = await Api.call('POST', 'courier/orders/$id/verify',
@@ -237,18 +222,11 @@ class _OrderPanelState extends State<OrderPanel> {
           width: double.infinity,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                o['is_partner'] == true
-                    ? 'ما تدفعش للمطعم (مطعم شريك، سحابة بتحاسبه)'
-                    : 'ادفع للمطعم: ${money(o['pay_store_amount'])}',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            if (o['is_partner'] != true && !cash)
-              const Text('الطلب مدفوع أونلاين، والمبلغ بيتسجّل في تسويتك', style: TextStyle(color: kMuted)),
-          ]),
+          child: Text(o['is_partner'] == true ? 'متدفعش' : 'ادفع: ${money(o['pay_store_amount'])}',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         ),
         const SizedBox(height: 10),
-        if (!atStore) btn('وصلت المتجر', () => arrived('store'), outlined: false),
+        if (!atStore) const Text('خانة الكود هتظهر أول ما توصل المتجر', style: TextStyle(color: kMuted)),
         if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
         const SizedBox(height: 8),
         btn('مشكلة في المتجر', storeProblem, color: Colors.orange.shade800),
@@ -272,7 +250,7 @@ class _OrderPanelState extends State<OrderPanel> {
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (payStore != null && o['is_partner'] != true) Text('دفعت للمطعم: $payStore'),
-            Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'الطلب مدفوع أونلاين، متحصّلش حاجة من العميل',
+            Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة',
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
@@ -283,7 +261,7 @@ class _OrderPanelState extends State<OrderPanel> {
           Expanded(child: btn('كلّم العميل', () => callPhone(o['customer_phone']))),
         ]),
         const SizedBox(height: 10),
-        if (!atCustomer) btn('وصلت للعميل', () => arrived('customer'), outlined: false),
+        if (!atCustomer) const Text('خانة الكود هتظهر أول ما توصل للعميل', style: TextStyle(color: kMuted)),
         if (atCustomer) codeBox('كود التسليم من العميل', () => verify('delivery'), 'تم التسليم'),
         const SizedBox(height: 8),
         btn('العميل مبيردش / رفض الاستلام', fail, color: Colors.red),
