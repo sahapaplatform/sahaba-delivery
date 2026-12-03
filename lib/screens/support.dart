@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,6 +12,26 @@ class SupportScreen extends StatelessWidget {
   final bool pickedUp;
   final dynamic orderNumber;
   const SupportScreen({super.key, required this.whatsapp, required this.hasOrder, required this.pickedUp, this.orderNumber});
+
+  // On the web a new window opened after the tap can be blocked by the browser, so the web build opens WhatsApp in the same tab.
+  // If it still fails, show the number.
+  Future<void> openWhatsapp(BuildContext context) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse('https://wa.me/$whatsapp'),
+          mode: LaunchMode.externalApplication, webOnlyWindowName: kIsWeb ? '_self' : null);
+    } catch (_) {}
+    if (!ok && context.mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('واتساب مفتحش'),
+          content: SelectableText('كلّم الدعم على الرقم: +$whatsapp', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+        ),
+      );
+    }
+  }
 
   Widget tile(BuildContext c, IconData icon, Color color, String title, String sub, VoidCallback? onTap) => Card(
         child: ListTile(
@@ -33,7 +54,7 @@ class SupportScreen extends StatelessWidget {
             kBrand,
             'كلّم الدعم',
             whatsapp.isEmpty ? 'رقم الدعم مش متسجّل' : 'واتساب مع الأدمن',
-            whatsapp.isEmpty ? null : () => launchUrl(Uri.parse('https://wa.me/$whatsapp'), mode: LaunchMode.externalApplication)),
+            whatsapp.isEmpty ? null : () => openWhatsapp(context)),
         const SizedBox(height: 4),
         if (hasOrder) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('طلب #${orderNumber ?? ''}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w800))),
         tile(context, Icons.report_problem_outlined, Colors.orange.shade800, 'مشكلة في الطلب', hasOrder ? 'الأدمن يتبلّغ ويتصرف' : 'مفيش طلب حالي',
