@@ -251,8 +251,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int tab = 0;
 
   Widget head(String s) => Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 10),
-        child: Text(s, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kMuted)),
+        padding: const EdgeInsets.only(top: 6, bottom: 10),
+        child: Text(s, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kMuted)),
       );
 
   // Tab 1: availability switch, then the open offer / current order.
@@ -341,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: load,
-              child: ListView(padding: const EdgeInsets.all(14), children: [
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: [
                 if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
                 ...switch (tab) { 0 => homeTab(m), 1 => walletTab(m), _ => accountTab(m) },
               ]),
@@ -359,14 +359,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       color: kBrandTint,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBrand, width: 1.5)),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('طلب جديد #${o['order_number']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
             Text('$mm:$ss', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kBrand)),
           ]),
           const SizedBox(height: 8),
-          Text('من: ${o['store_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('من التاجر: ${o['store_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
           if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', style: const TextStyle(color: kMuted)),
           const SizedBox(height: 6),
           Text('مسافة التوصيل: ${o['delivery_distance_km'] ?? '-'} كم'),
@@ -374,11 +374,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
-              child: FilledButton(onPressed: busy || left == 0 ? null : () => offerAction('accept'), child: const Text('قبول')),
+              flex: 2,
+              child: SizedBox(height: 56, child: FilledButton(onPressed: busy || left == 0 ? null : () => offerAction('accept'), child: const Text('قبول', style: TextStyle(fontSize: 17)))),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: OutlinedButton(onPressed: busy || left == 0 ? null : () => offerAction('decline'), child: const Text('رفض')),
+              child: SizedBox(height: 56, child: OutlinedButton(onPressed: busy || left == 0 ? null : () => offerAction('decline'), child: const Text('رفض', style: TextStyle(fontSize: 17)))),
             ),
           ]),
         ]),
@@ -410,7 +411,7 @@ class BalanceBoxes extends StatelessWidget {
     final line = net == 0 ? 'متصفّي' : (net > 0 ? 'معاك لسحابة ${money(net)}' : 'سحابة مدينة لك ${money(-net)}');
     return Column(children: [
       Row(children: [
-        box('فلوس الأكل', b['order_money']),
+        box('فلوس الطلب', b['order_money']),
         const SizedBox(width: 8),
         box('رسوم سحابة', b['sahaba_fee']),
         const SizedBox(width: 8),

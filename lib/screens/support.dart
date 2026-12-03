@@ -35,8 +35,9 @@ class SupportScreen extends StatelessWidget {
 
   Widget tile(BuildContext c, IconData icon, Color color, String title, String sub, VoidCallback? onTap) => Card(
         child: ListTile(
-          leading: Icon(icon, color: onTap == null ? Colors.grey : color, size: 30),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          leading: Icon(icon, color: onTap == null ? Colors.grey : color, size: 32),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           subtitle: Text(sub),
           onTap: onTap,
           enabled: onTap != null,
@@ -59,7 +60,7 @@ class SupportScreen extends StatelessWidget {
         if (hasOrder) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('طلب #${orderNumber ?? ''}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w800))),
         tile(context, Icons.report_problem_outlined, Colors.orange.shade800, 'مشكلة في الطلب', hasOrder ? 'الأدمن يتبلّغ ويتصرف' : 'مفيش طلب حالي',
             hasOrder ? () => Navigator.pop(context, 'problem') : null),
-        tile(context, Icons.person_off_outlined, Colors.red, 'العميل مبيردش / رفض الاستلام', pickedUp ? 'تسجّل فشل الطلب وترجّعه للمتجر' : 'بعد ما تستلم الطلب من المتجر',
+        tile(context, Icons.person_off_outlined, Colors.red, 'العميل مبيردش / رفض الاستلام', pickedUp ? 'تسجّل فشل الطلب وترجّعه للتاجر' : 'بعد ما تستلم الطلب من التاجر',
             pickedUp ? () => Navigator.pop(context, 'fail') : null),
       ]),
     );

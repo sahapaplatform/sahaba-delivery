@@ -75,7 +75,7 @@ class OrderPanelState extends State<OrderPanel> {
           final p = await SharedPreferences.getInstance();
           await p.setString('pay_store_$id', ps);
           if (mounted) setState(() => payStore = ps);
-          if (mounted && (num.tryParse('${r['pay_store']}') ?? 0) > 0) await _info('ادفع للمتجر $ps');
+          if (mounted && (num.tryParse('${r['pay_store']}') ?? 0) > 0) await _info('ادفع للتاجر $ps');
         } else {
           if (mounted) await _info('تم التسليم. أجرك: ${money(r['courier_fee'])}');
         }
@@ -89,7 +89,7 @@ class OrderPanelState extends State<OrderPanel> {
           return;
         }
         code.clear();
-        if (mounted) await _info('تم الإرجاع. فلوس الأكل اتسجلت');
+        if (mounted) await _info('تم الإرجاع. فلوس الطلب اتسجلت');
         await widget.onChanged();
       });
 
@@ -100,7 +100,7 @@ class OrderPanelState extends State<OrderPanel> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('العميل مبيردش أو رفض الاستلام؟'),
-        content: const Text('هتسجّل فشل الطلب وترجّعه للمتجر.'),
+        content: const Text('هتسجّل فشل الطلب وترجّعه للتاجر.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أيوه، سجّل الفشل')),
@@ -113,7 +113,7 @@ class OrderPanelState extends State<OrderPanel> {
       final r = await Api.call('POST', 'courier/orders/$id/fail',
           body: {'reason': 'customer_no_answer', 'lat': pos?.latitude, 'lng': pos?.longitude});
       if (mounted) {
-        await _info('رجّع الطلب للمتجر واطلب منه كود الإرجاع. أجرك: ${money(r['courier_fee'])}');
+        await _info('رجّع الطلب للتاجر واطلب منه كود الإرجاع. أجرك: ${money(r['courier_fee'])}');
       }
       await widget.onChanged();
     });
@@ -153,16 +153,16 @@ class OrderPanelState extends State<OrderPanel> {
           keyboardType: TextInputType.number,
           maxLength: 4,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 26, letterSpacing: 8, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 30, letterSpacing: 10, fontWeight: FontWeight.w800),
           decoration: InputDecoration(labelText: hint, border: const OutlineInputBorder(), counterText: ''),
         ),
-        const SizedBox(height: 8),
-        SizedBox(width: double.infinity, height: 46, child: FilledButton(onPressed: busy ? null : onGo, child: Text(button))),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, height: 56, child: FilledButton(onPressed: busy ? null : onGo, child: Text(button))),
       ]);
 
   Widget btn(String t, VoidCallback f, {bool outlined = true, Color? color}) => SizedBox(
         width: double.infinity,
-        height: 46,
+        height: 54,
         child: outlined
             ? OutlinedButton(style: color == null ? null : OutlinedButton.styleFrom(foregroundColor: color), onPressed: busy ? null : f, child: Text(t))
             : FilledButton(onPressed: busy ? null : f, child: Text(t)),
@@ -176,9 +176,32 @@ class OrderPanelState extends State<OrderPanel> {
     final atCustomer = o['arrived_customer_at'] != null;
     final cash = o['payment_method'] == 'cash';
 
+    Widget stepChip(int n, String label, bool done, bool current) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(
+              color: current ? kBrand : (done ? kBrandTint : Colors.white),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: current || done ? kBrand : kLine),
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(done ? Icons.check_circle : Icons.circle_outlined, size: 18, color: current ? Colors.white : kBrand),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: current ? Colors.white : kInk)),
+            ]),
+          ),
+        );
+
     final children = <Widget>[
-      Text('طلب #${o['order_number']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 10),
+      Text('طلب #${o['order_number']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      if (!failed)
+        Row(children: [
+          stepChip(1, 'استلام من التاجر', pickedUp, !pickedUp),
+          const SizedBox(width: 8),
+          stepChip(2, 'توصيل للعميل', false, pickedUp),
+        ]),
+      if (!failed) const SizedBox(height: 14),
     ];
 
     final items = (o['items'] as List?) ?? const [];
@@ -191,7 +214,7 @@ class OrderPanelState extends State<OrderPanel> {
             padding: const EdgeInsets.only(bottom: 3),
             child: Text(
                 '${i['qty']}× ${i['name']}${'${i['variant'] ?? ''}'.isNotEmpty ? ' (${i['variant']})' : ''}${'${i['notes'] ?? ''}'.isNotEmpty ? ' - ${i['notes']}' : ''}',
-                style: const TextStyle(fontSize: 15)),
+                style: const TextStyle(fontSize: 16)),
           ),
         const Divider(height: 18),
       ]);
@@ -199,50 +222,50 @@ class OrderPanelState extends State<OrderPanel> {
 
     if (failed) {
       children.addAll([
-        const Text('الطلب فشل. رجّعه للمتجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
+        const Text('الطلب فشل. رجّعه للتاجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
         const SizedBox(height: 6),
-        Text('المتجر: ${o['store_name']}'),
-        btn('كلّم المتجر', () => callPhone(o['store_phone'])),
+        Text('التاجر: ${o['store_name']}'),
+        btn('كلّم التاجر', () => callPhone(o['store_phone'])),
         const SizedBox(height: 8),
-        btn('روح للمتجر', () => openMap(o['store_lat'], o['store_lng'])),
+        btn('روح للتاجر', () => openMap(o['store_lat'], o['store_lng'])),
         const SizedBox(height: 12),
-        codeBox('كود الإرجاع من المتجر', returnConfirm, 'تأكيد الإرجاع'),
+        codeBox('كود الإرجاع من التاجر', returnConfirm, 'تأكيد الإرجاع'),
       ]);
     } else if (!pickedUp) {
       children.addAll([
-        Text('استلم من: ${o['store_name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        Text('استلم من التاجر: ${o['store_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', style: const TextStyle(color: kMuted)),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: btn('خرايط المتجر', () => openMap(o['store_lat'], o['store_lng']))),
+          Expanded(child: btn('موقع التاجر', () => openMap(o['store_lat'], o['store_lng']))),
           const SizedBox(width: 8),
-          Expanded(child: btn('كلّم المتجر', () => callPhone(o['store_phone']))),
+          Expanded(child: btn('كلّم التاجر', () => callPhone(o['store_phone']))),
         ]),
         const SizedBox(height: 10),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
-          child: Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع: ${money(o['pay_store_amount'])}' : 'متدفعش',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          child: Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
               color: o['status'] == 'ready' ? Colors.green.shade100 : Colors.orange.shade50, borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
             Icon(o['status'] == 'ready' ? Icons.check_circle : Icons.hourglass_top,
                 color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
             const SizedBox(width: 8),
-            Text(o['status'] == 'ready' ? 'الطلب جاهز، اطلع استلمه' : 'المتجر لسه بيجهّز الطلب',
+            Text(o['status'] == 'ready' ? 'الطلب جاهز، اطلع استلمه' : 'التاجر لسه بيجهّز الطلب',
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
         const SizedBox(height: 10),
-        if (!atStore) const Text('خانة الكود هتظهر أول ما توصل المتجر', style: TextStyle(color: kMuted)),
-        if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
+        if (!atStore) const Text('خانة الكود هتظهر أول ما توصل للتاجر', style: TextStyle(color: kMuted)),
+        if (atStore) codeBox('كود الاستلام من التاجر', () => verify('pickup'), 'استلمت الطلب'),
       ]);
     } else {
       final addr = [
@@ -259,17 +282,17 @@ class OrderPanelState extends State<OrderPanel> {
         if ('${o['customer_notes'] ?? ''}'.isNotEmpty) Text('ملاحظات: ${o['customer_notes']}', style: const TextStyle(color: kMuted)),
         const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للمطعم: $payStore'),
+            if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للتاجر: $payStore'),
             Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           ]),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: btn('خرايط العميل', () => openMap(o['delivery_lat'], o['delivery_lng']))),
+          Expanded(child: btn('موقع العميل', () => openMap(o['delivery_lat'], o['delivery_lng']))),
           const SizedBox(width: 8),
           Expanded(child: btn('كلّم العميل', () => callPhone(o['customer_phone']))),
         ]),
@@ -282,7 +305,7 @@ class OrderPanelState extends State<OrderPanel> {
     if (msg != null) children.addAll([const SizedBox(height: 8), Text(msg!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700))]);
 
     return Card(
-      child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
+      child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
     );
   }
 }

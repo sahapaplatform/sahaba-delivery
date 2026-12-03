@@ -17,6 +17,29 @@ class _ActivateScreenState extends State<ActivateScreen> {
   bool busy = false;
   String? error;
 
+  Future<void> forgot() async {
+    final ph = phone.text.trim();
+    if (ph.replaceAll(RegExp(r'[^0-9]'), '').length < 8) {
+      setState(() => error = 'اكتب رقم تليفونك الأول');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    String msg;
+    try {
+      await Api.call('POST', 'courier/forgot-code', auth: false, body: {'phone': ph});
+      msg = 'لو الرقم مسجّل وعليه إيميل، هيوصلك كود جديد على الإيميل';
+    } catch (e) {
+      msg = e is ApiError && e.code == 'RATE_LIMITED' ? 'محاولات كتير، جرّب بعد شوية' : errText(e);
+    }
+    if (mounted) setState(() {
+      busy = false;
+      error = msg;
+    });
+  }
+
   Future<void> go() async {
     setState(() {
       busy = true;
@@ -74,6 +97,8 @@ class _ActivateScreenState extends State<ActivateScreen> {
                 height: 48,
                 child: FilledButton(onPressed: busy ? null : go, child: Text(busy ? '...' : 'تفعيل')),
               ),
+              const SizedBox(height: 6),
+              TextButton(onPressed: busy ? null : forgot, child: const Text('نسيت الكود؟ ابعتلي كود جديد على الإيميل')),
             ]),
           ),
         ),
