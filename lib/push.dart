@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -52,13 +53,17 @@ NotificationDetails offerDetails(int expiresMs) {
 }
 
 Future<void> ringOffer(Map<String, dynamic> d) async {
+  if (kIsWeb) return; // web preview: no ringing
   final exp = int.tryParse('${d['expires_ms']}') ?? 0;
   if (exp <= DateTime.now().millisecondsSinceEpoch) return; // already over
   await notifications.show(offerNotifId, d['title'] ?? 'طلب جديد', d['body'] ?? 'وصلك عرض طلب جديد',
       offerDetails(exp), payload: '${d['order_id'] ?? ''}');
 }
 
-Future<void> stopOfferAlarm() => notifications.cancel(offerNotifId);
+Future<void> stopOfferAlarm() async {
+  if (kIsWeb) return;
+  await notifications.cancel(offerNotifId);
+}
 
 @pragma('vm:entry-point')
 Future<void> fcmBackgroundHandler(RemoteMessage m) async {
@@ -69,6 +74,7 @@ Future<void> fcmBackgroundHandler(RemoteMessage m) async {
 }
 
 Future<void> setupPush() async {
+  if (kIsWeb) return; // web preview: no push
   await Firebase.initializeApp();
   FirebaseMessaging.onBackgroundMessage(fcmBackgroundHandler);
   await notifications.initialize(
@@ -90,6 +96,7 @@ Future<void> setupPush() async {
 }
 
 Future<void> askNotificationPermissions() async {
+  if (kIsWeb) return;
   final android = notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   await android?.requestNotificationsPermission();
   await android?.requestFullScreenIntentPermission();
@@ -99,6 +106,7 @@ bool _hooked = false;
 
 // Retries with backoff so one flaky connection does not leave the phone unregistered.
 Future<void> registerPushToken() async {
+  if (kIsWeb) return;
   for (final wait in const [0, 3, 10, 30]) {
     if (wait > 0) await Future<void>.delayed(Duration(seconds: wait));
     try {
@@ -115,6 +123,7 @@ Future<void> registerPushToken() async {
 }
 
 Future<void> unregisterPushToken() async {
+  if (kIsWeb) return;
   try {
     await Api.call('DELETE', 'courier/push-token', body: {});
   } catch (_) {}
