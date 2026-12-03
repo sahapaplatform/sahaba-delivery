@@ -295,6 +295,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     const titles = ['الرئيسية', 'المحفظة', 'حسابي'];
     return Scaffold(
       appBar: AppBar(
+          toolbarHeight: (m != null && tab == 0 && m['courier']['number'] != null) ? 72 : null,
           title: m == null
               ? const Text('مندوب سحابة')
               : tab == 0 && m['courier']['number'] != null
