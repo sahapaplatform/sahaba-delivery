@@ -227,6 +227,20 @@ class OrderPanelState extends State<OrderPanel> {
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         ),
         const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+              color: o['status'] == 'ready' ? Colors.green.shade100 : Colors.orange.shade50, borderRadius: BorderRadius.circular(10)),
+          child: Row(children: [
+            Icon(o['status'] == 'ready' ? Icons.check_circle : Icons.hourglass_top,
+                color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
+            const SizedBox(width: 8),
+            Text(o['status'] == 'ready' ? 'الطلب جاهز، اطلع استلمه' : 'المتجر لسه بيجهّز الطلب',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ]),
+        ),
+        const SizedBox(height: 10),
         if (!atStore) const Text('خانة الكود هتظهر أول ما توصل المتجر', style: TextStyle(color: kMuted)),
         if (atStore) codeBox('كود الاستلام من المتجر', () => verify('pickup'), 'استلمت الطلب'),
       ]);

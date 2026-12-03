@@ -1,4 +1,3 @@
-import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
@@ -10,6 +9,7 @@ import '../push.dart';
 import '../theme.dart';
 import 'activate.dart';
 import 'order_panel.dart';
+import 'support.dart';
 
 String money(dynamic v) {
   var n = num.tryParse('$v') ?? 0;
@@ -48,46 +48,21 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final panelKey = GlobalKey<OrderPanelState>();
 
-  // Headset menu: support chat + the order problems (same server calls as before).
-  void supportMenu() {
+  // Headset: one support screen (WhatsApp, order problem, customer not answering). Same server calls as before.
+  Future<void> supportMenu() async {
     final m = me;
     final o = m?['order'] as Map?;
-    final wa = '${m?['support_whatsapp'] ?? ''}';
-    final picked = o != null && o['pickup_verified_at'] != null && o['courier_failed_at'] == null;
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (wa.isNotEmpty)
-            ListTile(
-              leading: const Icon(Icons.chat_outlined),
-              title: const Text('كلّم الدعم'),
-              onTap: () {
-                Navigator.pop(c);
-                launchUrl(Uri.parse('https://wa.me/$wa'), mode: LaunchMode.externalApplication);
-              },
-            ),
-          if (o != null && o['courier_failed_at'] == null)
-            ListTile(
-              leading: Icon(Icons.report_problem_outlined, color: Colors.orange.shade800),
-              title: const Text('مشكلة في الطلب (الأدمن يقرر)'),
-              onTap: () {
-                Navigator.pop(c);
-                panelKey.currentState?.storeProblem();
-              },
-            ),
-          if (picked)
-            ListTile(
-              leading: const Icon(Icons.person_off_outlined, color: Colors.red),
-              title: const Text('العميل مبيردش / رفض الاستلام'),
-              onTap: () {
-                Navigator.pop(c);
-                panelKey.currentState?.fail();
-              },
-            ),
-        ]),
+    final act = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => SupportScreen(
+        whatsapp: '${m?['support_whatsapp'] ?? ''}',
+        hasOrder: o != null && o['courier_failed_at'] == null,
+        pickedUp: o != null && o['pickup_verified_at'] != null && o['courier_failed_at'] == null,
+        orderNumber: o?['order_number'],
       ),
-    );
+    ));
+    if (!mounted) return;
+    if (act == 'problem') panelKey.currentState?.storeProblem();
+    if (act == 'fail') panelKey.currentState?.fail();
   }
 
   Map<String, dynamic>? me;
