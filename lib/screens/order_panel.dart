@@ -207,14 +207,14 @@ class OrderPanelState extends State<OrderPanel> {
     final items = (o['items'] as List?) ?? const [];
     if (items.isNotEmpty && !failed) {
       children.addAll([
-        const Text('الطلب', style: TextStyle(fontWeight: FontWeight.w800, color: kMuted)),
-        const SizedBox(height: 4),
+        const Text('تفاصيل الطلب (راجعها مع التاجر)', style: TextStyle(fontWeight: FontWeight.w800, color: kMuted, fontSize: 14)),
+        const SizedBox(height: 6),
         for (final i in items)
           Padding(
-            padding: const EdgeInsets.only(bottom: 3),
+            padding: const EdgeInsets.only(bottom: 6),
             child: Text(
                 '${i['qty']}× ${i['name']}${'${i['variant'] ?? ''}'.isNotEmpty ? ' (${i['variant']})' : ''}${'${i['notes'] ?? ''}'.isNotEmpty ? ' - ${i['notes']}' : ''}',
-                style: const TextStyle(fontSize: 16)),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ),
         const Divider(height: 18),
       ]);
