@@ -195,6 +195,22 @@ class _OrderPanelState extends State<OrderPanel> {
       const SizedBox(height: 10),
     ];
 
+    final items = (o['items'] as List?) ?? const [];
+    if (items.isNotEmpty && !failed) {
+      children.addAll([
+        const Text('الطلب', style: TextStyle(fontWeight: FontWeight.w800, color: kMuted)),
+        const SizedBox(height: 4),
+        for (final i in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 3),
+            child: Text(
+                '${i['qty']}× ${i['name']}${'${i['variant'] ?? ''}'.isNotEmpty ? ' (${i['variant']})' : ''}${'${i['notes'] ?? ''}'.isNotEmpty ? ' - ${i['notes']}' : ''}',
+                style: const TextStyle(fontSize: 15)),
+          ),
+        const Divider(height: 18),
+      ]);
+    }
+
     if (failed) {
       children.addAll([
         const Text('الطلب فشل. رجّعه للمتجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
@@ -209,6 +225,7 @@ class _OrderPanelState extends State<OrderPanel> {
     } else if (!pickedUp) {
       children.addAll([
         Text('استلم من: ${o['store_name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', style: const TextStyle(color: kMuted)),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: btn('خرايط المتجر', () => openMap(o['store_lat'], o['store_lng']))),
@@ -231,6 +248,7 @@ class _OrderPanelState extends State<OrderPanel> {
       ].where((s) => s.isNotEmpty).join(' · ');
       children.addAll([
         Text('وصّل لـ: ${o['customer_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        if ('${o['customer_phone'] ?? ''}'.isNotEmpty) Text('${o['customer_phone']}', style: const TextStyle(color: kMuted)),
         Text(addr),
         if ('${o['customer_notes'] ?? ''}'.isNotEmpty) Text('ملاحظات: ${o['customer_notes']}', style: const TextStyle(color: kMuted)),
         const SizedBox(height: 8),
