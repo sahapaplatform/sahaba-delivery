@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../theme.dart';
 import 'home.dart';
+import 'otp_code.dart';
 
 Future<void> openMap(dynamic lat, dynamic lng) async {
   final la = num.tryParse('$lat'), ln = num.tryParse('$lng');
@@ -149,32 +149,32 @@ class OrderPanelState extends State<OrderPanel> {
       );
 
   Widget codeBox(String hint, VoidCallback onGo, String button) {
-    final r = Row(crossAxisAlignment: fillMode ? CrossAxisAlignment.stretch : CrossAxisAlignment.center, children: [
+    final boxes = Semantics(
+      label: hint,
+      child: OtpCode(controller: code, length: 4, k: k),
+    );
+    final col = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (fillMode)
         Expanded(
-          flex: 4,
-          child: TextField(
-            controller: code,
-            keyboardType: TextInputType.number,
-            maxLength: fillMode ? null : 4,
-            maxLines: fillMode ? null : 1,
-            expands: fillMode,
-            inputFormatters: [LengthLimitingTextInputFormatter(4)],
-            textAlignVertical: TextAlignVertical.center,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, letterSpacing: 6, fontWeight: FontWeight.w800),
-            decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: const TextStyle(fontSize: 12, letterSpacing: 0, fontWeight: FontWeight.w500),
-                border: const OutlineInputBorder(),
-                counterText: '',
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8)),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(flex: 5, child: SizedBox(height: fillMode ? null : 46 * k, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
-      ]);
-    return fillMode ? Expanded(child: r) : r;
+          child: LayoutBuilder(builder: (c, b) {
+            final h = b.maxHeight < 56 * k ? b.maxHeight : 56 * k;
+            return Align(
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(width: b.maxWidth, height: h, child: boxes),
+            );
+          }),
+        )
+      else
+        SizedBox(height: 52 * k, child: boxes),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 46 * k,
+        child: FilledButton(
+            onPressed: busy ? null : onGo,
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))),
+      ),
+    ]);
+    return fillMode ? Expanded(flex: 2, child: col) : col;
   }
 
   Widget btn(String t, VoidCallback f, {bool outlined = true, Color? color}) => SizedBox(

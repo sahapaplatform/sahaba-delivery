@@ -4,6 +4,7 @@ import '../api.dart';
 import '../push.dart';
 import '../theme.dart';
 import 'home.dart';
+import 'otp_code.dart';
 
 class ActivateScreen extends StatefulWidget {
   const ActivateScreen({super.key});
@@ -81,12 +82,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
                 decoration: const InputDecoration(labelText: 'رقم التليفون', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: code,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'كود التفعيل', border: OutlineInputBorder()),
-                onSubmitted: (_) => go(),
-              ),
+              SizedBox(height: 54, child: OtpCode(controller: code, length: 6)),
               if (error != null) ...[
                 const SizedBox(height: 10),
                 Text(error!, style: const TextStyle(color: Colors.red)),
