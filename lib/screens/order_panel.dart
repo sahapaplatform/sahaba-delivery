@@ -267,25 +267,25 @@ class OrderPanelState extends State<OrderPanel> {
     if (failed) {
       children.addAll([
         const Text('الطلب فشل. رجّعه للتاجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
-        const SizedBox(height: 6),
+        sp,
         Text('التاجر: ${o['store_name']}'),
         btn('كلّم التاجر', () => callPhone(o['store_phone'])),
-        const SizedBox(height: 8),
+        sp,
         btn('روح للتاجر', () => openMap(o['store_lat'], o['store_lng'])),
         sp,
-        codeBox('كود الإرجاع من التاجر', returnConfirm, 'تأكيد الإرجاع'),
+        codeBox('كود الإرجاع', returnConfirm, 'تأكيد الإرجاع'),
       ]);
     } else if (!pickedUp) {
       children.addAll([
         Text('استلم من التاجر: ${o['store_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
-        const SizedBox(height: 6),
+        sp,
         Row(children: [
           Expanded(child: btn('موقع التاجر', () => openMap(o['store_lat'], o['store_lng']))),
           const SizedBox(width: 8),
           Expanded(child: btn('كلّم التاجر', () => callPhone(o['store_phone']))),
         ]),
-        const SizedBox(height: 8),
+        sp,
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -293,7 +293,7 @@ class OrderPanelState extends State<OrderPanel> {
           child: Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ),
-        const SizedBox(height: 6),
+        sp,
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -307,10 +307,10 @@ class OrderPanelState extends State<OrderPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
           ]),
         ),
-        const SizedBox(height: 6),
+        sp,
         sp,
         if (!atStore) const Text('خانة الكود هتظهر أول ما توصل للتاجر', style: TextStyle(color: kMuted)),
-        if (atStore) codeBox('كود الاستلام من التاجر', () => verify('pickup'), 'استلمت الطلب'),
+        if (atStore) codeBox('كود الاستلام', () => verify('pickup'), 'استلمت الطلب'),
       ]);
     } else {
       final addr = [
@@ -327,7 +327,7 @@ class OrderPanelState extends State<OrderPanel> {
         ]),
         Text(addr, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
         if ('${o['customer_notes'] ?? ''}'.isNotEmpty) Text('ملاحظات: ${o['customer_notes']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
-        const SizedBox(height: 6),
+        sp,
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -338,16 +338,16 @@ class OrderPanelState extends State<OrderPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
-        const SizedBox(height: 8),
+        sp,
         Row(children: [
           Expanded(child: btn('موقع العميل', () => openMap(o['delivery_lat'], o['delivery_lng']))),
           const SizedBox(width: 8),
           Expanded(child: btn('كلّم العميل', () => callPhone(o['customer_phone']))),
         ]),
-        const SizedBox(height: 6),
+        sp,
         sp,
         if (!atCustomer) const Text('خانة الكود هتظهر أول ما توصل للعميل', style: TextStyle(color: kMuted)),
-        if (atCustomer) codeBox('كود التسليم من العميل', () => verify('delivery'), 'تم التسليم'),
+        if (atCustomer) codeBox('كود التسليم', () => verify('delivery'), 'تم التسليم'),
       ]);
     }
 
