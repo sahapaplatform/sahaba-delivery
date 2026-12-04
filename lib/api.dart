@@ -102,7 +102,7 @@ const _errAr = {
   'FINISH_ORDER_FIRST': 'خلّص طلبك الحالي الأول',
   'NOT_ARRIVED': 'لازم تكون وصلت الأول',
   'ADDRESS_LOCKED': 'العنوان مقفول',
-  'TOO_MANY_ATTEMPTS': 'محاولات كتير، كلّم الأدمن',
+  'TOO_MANY_ATTEMPTS': 'محاولات كتير، كلّم الدعم',
   'RATE_LIMITED': 'استنى شوية وجرّب تاني',
   'UNAUTHENTICATED': 'الجلسة انتهت',
 };

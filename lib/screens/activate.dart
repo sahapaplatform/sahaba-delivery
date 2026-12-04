@@ -72,7 +72,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
               const SizedBox(height: 16),
               const Text('تفعيل حساب المندوب', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kInk)),
               const SizedBox(height: 6),
-              const Text('اكتب رقم تليفونك والكود اللي الأدمن إدّاهولك',
+              const Text('اكتب رقم تليفونك والكود اللي الدعم إدّاهولك',
                   textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
               const SizedBox(height: 22),
               TextField(

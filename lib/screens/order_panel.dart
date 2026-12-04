@@ -68,7 +68,7 @@ class OrderPanelState extends State<OrderPanel> {
             body: {'purpose': purpose, 'code': code.text.trim(), if (pos != null) 'lat': pos.latitude, if (pos != null) 'lng': pos.longitude});
         if (r['ok'] != true) {
           setState(() => msg = r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
-              ? 'الكود اتقفل، كلّم الأدمن'
+              ? 'الكود اتقفل، كلّم الدعم'
               : 'الكود غلط (باقي ${r['remaining'] ?? r['attempts_left'] ?? ''} محاولات)');
           return;
         }
@@ -88,7 +88,7 @@ class OrderPanelState extends State<OrderPanel> {
   Future<void> returnConfirm() => run(() async {
         final r = await Api.call('POST', 'courier/orders/$id/return', body: {'code': code.text.trim()});
         if (r['ok'] != true) {
-          setState(() => msg = (r['remaining'] ?? 1) == 0 ? 'محاولات كتير، كلّم الأدمن' : 'الكود غلط');
+          setState(() => msg = (r['remaining'] ?? 1) == 0 ? 'محاولات كتير، كلّم الدعم' : 'الكود غلط');
           return;
         }
         code.clear();
@@ -103,10 +103,10 @@ class OrderPanelState extends State<OrderPanel> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('العميل مبيردش أو رفض الاستلام؟'),
-        content: const Text('هتبعت طلب فشل للأدمن. الطلب مش بيتقفل غير لما الأدمن يوافق.'),
+        content: const Text('هتبعت طلب فشل للدعم. الطلب مش بيتقفل غير لما الدعم يوافق.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أيوه، ابعت للأدمن')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أيوه، ابعت للدعم')),
         ],
       ),
     );
@@ -115,7 +115,7 @@ class OrderPanelState extends State<OrderPanel> {
       final pos = await currentPosition();
       await Api.call('POST', 'courier/orders/$id/fail',
           body: {'reason': 'customer_no_answer', 'lat': pos?.latitude, 'lng': pos?.longitude});
-      if (mounted) await _info('الطلب اتبعت للأدمن. استنى الموافقة.');
+      if (mounted) await _info('الطلب اتبعت للدعم. استنى الموافقة.');
       await widget.onChanged();
     });
   }
@@ -125,18 +125,18 @@ class OrderPanelState extends State<OrderPanel> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('إبلاغ الأدمن بمشكلة'),
+        title: const Text('إبلاغ الدعم بمشكلة'),
         content: TextField(controller: c, maxLength: 200, decoration: const InputDecoration(hintText: 'اكتب المشكلة (مقفول، مش جاهز...)')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('إبلاغ الأدمن')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('إبلاغ الدعم')),
         ],
       ),
     );
     if (ok != true) return;
     run(() async {
       await Api.call('POST', 'courier/orders/$id/store-problem', body: {'note': c.text.trim()});
-      if (mounted) await _info('الأدمن اتبلّغ');
+      if (mounted) await _info('الدعم اتبلّغ');
     });
   }
 
@@ -334,9 +334,9 @@ class OrderPanelState extends State<OrderPanel> {
       }
     }
     if (!failed && o['fail_pending'] == true) {
-      blocks.insert(atCustomer ? blocks.length - 1 : blocks.length, tile(const Row(children: [Icon(Icons.hourglass_top, color: Colors.orange), SizedBox(width: 8), Text('مستني موافقة الأدمن على الفشل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]), bg: Colors.orange.shade50));
+      blocks.insert(atCustomer ? blocks.length - 1 : blocks.length, tile(const Row(children: [Icon(Icons.hourglass_top, color: Colors.orange), SizedBox(width: 8), Text('مستني موافقة الدعم على الفشل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]), bg: Colors.orange.shade50));
     } else if (!failed && o['fail_rejected_at'] != null) {
-      blocks.insert(atCustomer ? blocks.length - 1 : blocks.length, tile(const Row(children: [Icon(Icons.info_outline, color: Colors.red), SizedBox(width: 8), Text('الأدمن رفض الفشل. كمّل التوصيل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]), bg: Colors.red.shade50));
+      blocks.insert(atCustomer ? blocks.length - 1 : blocks.length, tile(const Row(children: [Icon(Icons.info_outline, color: Colors.red), SizedBox(width: 8), Text('الدعم رفض الفشل. كمّل التوصيل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]), bg: Colors.red.shade50));
     }
     if (msg != null) blocks.add(Text(msg!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700)));
 

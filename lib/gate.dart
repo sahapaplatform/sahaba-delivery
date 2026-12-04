@@ -142,7 +142,7 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
                     const Text('لازم تفعّل الصلاحيات دي عشان التطبيق يشتغل',
                         textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
-                    const Text('عشان توصلك الطلبات ويرن التليفون حتى وهو مقفول، والأدمن يتأكد من مكانك.',
+                    const Text('عشان توصلك الطلبات ويرن التليفون حتى وهو مقفول، والدعم يتأكد من مكانك.',
                         textAlign: TextAlign.center),
                     const SizedBox(height: 16),
                     row(notif, 'الإشعارات', 'شغّل الإشعارات للتطبيق (وقناة «عروض الطلبات»)'),
