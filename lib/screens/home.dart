@@ -60,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         whatsapp: '${m?['support_whatsapp'] ?? ''}',
         hasOrder: o != null && o['courier_failed_at'] == null,
         pickedUp: o != null && o['pickup_verified_at'] != null && o['courier_failed_at'] == null,
+        failPending: o != null && o['fail_pending'] == true,
         orderNumber: o?['order_number'],
       ),
     ));

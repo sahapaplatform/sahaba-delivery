@@ -10,8 +10,9 @@ class SupportScreen extends StatelessWidget {
   final String whatsapp;
   final bool hasOrder;
   final bool pickedUp;
+  final bool failPending;
   final dynamic orderNumber;
-  const SupportScreen({super.key, required this.whatsapp, required this.hasOrder, required this.pickedUp, this.orderNumber});
+  const SupportScreen({super.key, required this.whatsapp, required this.hasOrder, required this.pickedUp, this.failPending = false, this.orderNumber});
 
   // On the web a new window opened after the tap can be blocked by the browser, so the web build opens WhatsApp in the same tab.
   // If it still fails, show the number.
@@ -60,8 +61,8 @@ class SupportScreen extends StatelessWidget {
         if (hasOrder) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('طلب #${orderNumber ?? ''}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w800))),
         tile(context, Icons.report_problem_outlined, Colors.orange.shade800, 'مشكلة في الطلب', hasOrder ? 'الأدمن يتبلّغ ويتصرف' : 'مفيش طلب حالي',
             hasOrder ? () => Navigator.pop(context, 'problem') : null),
-        tile(context, Icons.person_off_outlined, Colors.red, 'العميل مبيردش / رفض الاستلام', pickedUp ? 'تسجّل فشل الطلب وترجّعه للتاجر' : 'بعد ما تستلم الطلب من التاجر',
-            pickedUp ? () => Navigator.pop(context, 'fail') : null),
+        tile(context, Icons.person_off_outlined, Colors.red, 'العميل مبيردش / رفض الاستلام', failPending ? 'مستني موافقة الأدمن' : (pickedUp ? 'تبعت طلب فشل للأدمن' : 'بعد ما تستلم الطلب من التاجر'),
+            pickedUp && !failPending ? () => Navigator.pop(context, 'fail') : null),
       ]),
     );
   }

@@ -103,21 +103,19 @@ class OrderPanelState extends State<OrderPanel> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('العميل مبيردش أو رفض الاستلام؟'),
-        content: const Text('هتسجّل فشل الطلب وترجّعه للتاجر.'),
+        content: const Text('هتبعت طلب فشل للأدمن. الطلب مش بيتقفل غير لما الأدمن يوافق.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أيوه، سجّل الفشل')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أيوه، ابعت للأدمن')),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     run(() async {
       final pos = await currentPosition();
-      final r = await Api.call('POST', 'courier/orders/$id/fail',
+      await Api.call('POST', 'courier/orders/$id/fail',
           body: {'reason': 'customer_no_answer', 'lat': pos?.latitude, 'lng': pos?.longitude});
-      if (mounted) {
-        await _info('رجّع الطلب للتاجر واطلب منه كود الإرجاع. أجرك: ${money(r['courier_fee'])}');
-      }
+      if (mounted) await _info('الطلب اتبعت للأدمن. استنى الموافقة.');
       await widget.onChanged();
     });
   }
@@ -334,6 +332,11 @@ class OrderPanelState extends State<OrderPanel> {
           if (atCustomer) codeBox('كود التسليم', () => verify('delivery'), 'تم التسليم'),
         ]);
       }
+    }
+    if (!failed && o['fail_pending'] == true) {
+      blocks.insert(atCustomer ? blocks.length - 1 : blocks.length, tile(const Row(children: [Icon(Icons.hourglass_top, color: Colors.orange), SizedBox(width: 8), Text('مستني موافقة الأدمن على الفشل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]), bg: Colors.orange.shade50));
+    } else if (!failed && o['fail_rejected_at'] != null) {
+      blocks.insert(atCustomer ? blocks.length - 1 : blocks.length, tile(const Row(children: [Icon(Icons.info_outline, color: Colors.red), SizedBox(width: 8), Text('الأدمن رفض الفشل. كمّل التوصيل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]), bg: Colors.red.shade50));
     }
     if (msg != null) blocks.add(Text(msg!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700)));
 
