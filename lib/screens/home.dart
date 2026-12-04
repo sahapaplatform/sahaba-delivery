@@ -8,6 +8,7 @@ import '../api.dart';
 import '../push.dart';
 import '../theme.dart';
 import 'activate.dart';
+import 'history.dart';
 import 'order_panel.dart';
 import 'support.dart';
 
@@ -280,6 +281,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Widget> walletTab(Map<String, dynamic> m) => [
         head('حسابك مع سحابة'),
         BalanceBoxes(Map<String, dynamic>.from(m['balance'] as Map)),
+        head('طلباتك السابقة'),
+        OrderHistory(preview: widget.previewMe?['history'] as List?),
       ];
 
   // Tab 3: who is logged in, and logout.
