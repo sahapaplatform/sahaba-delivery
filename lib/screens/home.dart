@@ -306,10 +306,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget availabilitySwitch(Map<String, dynamic> m) {
     final available = m['courier']?['is_available'] == true;
     final locked = busy || m['order'] != null || m['offer'] != null;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(available ? 'متاح' : 'مش متاح', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: available ? kBrand : kMuted)),
-      Transform.scale(scale: 0.75, child: Switch(value: available, onChanged: locked ? null : toggle)),
-    ]);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: !locked || busy
+          ? null
+          : () {
+              final sm = ScaffoldMessenger.of(context);
+              sm.hideCurrentSnackBar();
+              sm.showSnackBar(const SnackBar(content: Text('مينفعش تغيّر حالتك وانت معاك طلب')));
+            },
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(available ? 'متاح' : 'مش متاح', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: available ? kBrand : kMuted)),
+        Transform.scale(scale: 0.75, child: Switch(value: available, onChanged: locked ? null : toggle)),
+      ]),
+    );
   }
 
   @override

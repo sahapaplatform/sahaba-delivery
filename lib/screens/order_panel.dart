@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,7 +32,8 @@ class OrderPanelState extends State<OrderPanel> {
   final code = TextEditingController();
   bool busy = false;
   String? msg;
-  double k = 1.0; // grows with the screen height so the card fills the screen
+  double k = 1.0;
+  bool fillMode = false; // grows with the screen height so the card fills the screen
   String? payStore; // what the courier pays the store at pickup (kept per order)
 
   Map<String, dynamic> get o => widget.order;
@@ -148,13 +150,18 @@ class OrderPanelState extends State<OrderPanel> {
         ),
       );
 
-  Widget codeBox(String hint, VoidCallback onGo, String button) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+  Widget codeBox(String hint, VoidCallback onGo, String button) {
+    final r = Row(crossAxisAlignment: fillMode ? CrossAxisAlignment.stretch : CrossAxisAlignment.center, children: [
         Expanded(
           flex: 4,
           child: TextField(
             controller: code,
             keyboardType: TextInputType.number,
-            maxLength: 4,
+            maxLength: fillMode ? null : 4,
+            maxLines: fillMode ? null : 1,
+            expands: fillMode,
+            inputFormatters: [LengthLimitingTextInputFormatter(4)],
+            textAlignVertical: TextAlignVertical.center,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 20, letterSpacing: 6, fontWeight: FontWeight.w800),
             decoration: InputDecoration(
@@ -167,12 +174,14 @@ class OrderPanelState extends State<OrderPanel> {
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(flex: 5, child: SizedBox(height: 46 * k, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
+        Expanded(flex: 5, child: SizedBox(height: fillMode ? null : 46 * k, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
       ]);
+    return fillMode ? Expanded(child: r) : r;
+  }
 
   Widget btn(String t, VoidCallback f, {bool outlined = true, Color? color}) => SizedBox(
         width: double.infinity,
-        height: 40 * k,
+        height: fillMode ? null : 40 * k,
         child: outlined
             ? OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: Size(48, 40 * k), foregroundColor: color, textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
@@ -206,7 +215,6 @@ class OrderPanelState extends State<OrderPanel> {
             child: Text('+${items.length - shown.length} أصناف تانية (اضغط)', style: const TextStyle(fontWeight: FontWeight.w800, color: kBrand, fontSize: 14)),
           ),
         ),
-      const Divider(height: 10),
     ];
   }
 
@@ -214,6 +222,7 @@ class OrderPanelState extends State<OrderPanel> {
   Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
         final h = c.hasBoundedHeight ? c.maxHeight : 0.0;
         k = h > 0 ? (h / 470).clamp(1.0, 1.5) : 1.0;
+        fillMode = h > 0;
         return MediaQuery(
           data: MediaQuery.of(ctx).copyWith(textScaler: TextScaler.linear(k)),
           child: card(ctx, h),
@@ -221,7 +230,6 @@ class OrderPanelState extends State<OrderPanel> {
       });
 
   Widget card(BuildContext context, double h) {
-    final Widget sp = h > 0 ? const Spacer() : const SizedBox(height: 8);
     final failed = o['courier_failed_at'] != null;
     final pickedUp = o['pickup_verified_at'] != null;
     final atStore = o['arrived_store_at'] != null;
@@ -244,125 +252,106 @@ class OrderPanelState extends State<OrderPanel> {
           ),
         );
 
-    final children = <Widget>[
-      Row(children: [
-        Text('#${o['order_number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        const SizedBox(width: 8),
-        if (!failed) ...[
-          stepChip(1, 'استلام', pickedUp, !pickedUp),
-          const SizedBox(width: 6),
-          stepChip(2, 'توصيل', false, pickedUp),
-        ] else
-          const Text('طلب فاشل', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.red)),
-      ]),
-      const SizedBox(height: 6),
-    ];
+    final fill = h > 0;
+    // A block: when the card has a fixed height, every block gets the same height (flex),
+    // with the same gap between all of them. Content shrinks to fit its block.
+    Widget tile(Widget w, {int flex = 1, Color? bg}) {
+      final box = Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: bg ?? Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: bg == null ? kLine : Colors.transparent)),
+        child: fill
+            ? LayoutBuilder(builder: (c, b) => FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: SizedBox(width: b.maxWidth, child: w)))
+            : w,
+      );
+      return fill ? Expanded(flex: flex, child: box) : box;
+    }
+
+    Widget rowTile(List<Widget> kids) {
+      final r = Row(crossAxisAlignment: fill ? CrossAxisAlignment.stretch : CrossAxisAlignment.center, children: [
+        for (var i = 0; i < kids.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: kids[i])],
+      ]);
+      return fill ? Expanded(child: r) : r;
+    }
 
     final items = (o['items'] as List?) ?? const [];
-    if (items.isNotEmpty && !failed) {
-      children.addAll(itemsBlock(items));
-    }
-    children.add(sp);
-
+    final blocks = <Widget>[];
     if (failed) {
-      children.addAll([
-        const Text('الطلب فشل. رجّعه للتاجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
-        sp,
-        Text('التاجر: ${o['store_name']}'),
-        btn('كلّم التاجر', () => callPhone(o['store_phone'])),
-        sp,
-        btn('روح للتاجر', () => openMap(o['store_lat'], o['store_lng'])),
-        sp,
+      blocks.addAll([
+        tile(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('الطلب فشل. رجّعه للتاجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
+          Text('التاجر: ${o['store_name']}'),
+        ])),
+        rowTile([btn('روح للتاجر', () => openMap(o['store_lat'], o['store_lng'])), btn('كلّم التاجر', () => callPhone(o['store_phone']))]),
         codeBox('كود الإرجاع', returnConfirm, 'تأكيد الإرجاع'),
       ]);
-    } else if (!pickedUp) {
-      children.addAll([
-        Text('استلم من التاجر: ${o['store_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
-        sp,
-        Row(children: [
-          Expanded(child: btn('موقع التاجر', () => openMap(o['store_lat'], o['store_lng']))),
-          const SizedBox(width: 8),
-          Expanded(child: btn('كلّم التاجر', () => callPhone(o['store_phone']))),
-        ]),
-        sp,
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
-          child: Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-        ),
-        sp,
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-              color: o['status'] == 'ready' ? Colors.green.shade100 : Colors.orange.shade50, borderRadius: BorderRadius.circular(10)),
-          child: Row(children: [
-            Icon(o['status'] == 'ready' ? Icons.check_circle : Icons.hourglass_top,
-                color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
-            const SizedBox(width: 8),
-            Text(o['status'] == 'ready' ? 'الطلب جاهز، اطلع استلمه' : 'التاجر لسه بيجهّز الطلب',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-          ]),
-        ),
-        sp,
-        sp,
-        if (!atStore) const Text('خانة الكود هتظهر أول ما توصل للتاجر', style: TextStyle(color: kMuted)),
-        if (atStore) codeBox('كود الاستلام', () => verify('pickup'), 'استلمت الطلب'),
-      ]);
     } else {
-      final addr = [
-        '${o['delivery_address'] ?? ''}',
-        if ('${o['address_landmark'] ?? ''}'.isNotEmpty) 'علامة: ${o['address_landmark']}',
-        if ('${o['building_number'] ?? ''}'.isNotEmpty) 'عمارة ${o['building_number']}',
-        if ('${o['floor_number'] ?? ''}'.isNotEmpty) 'دور ${o['floor_number']}',
-        if ('${o['apartment_number'] ?? ''}'.isNotEmpty) 'شقة ${o['apartment_number']}',
-      ].where((s) => s.isNotEmpty).join(' · ');
-      children.addAll([
-        Row(children: [
-          Expanded(child: Text('وصّل لـ: ${o['customer_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-          if ('${o['customer_phone'] ?? ''}'.isNotEmpty) Text('${o['customer_phone']}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMuted, fontSize: 14)),
-        ]),
-        Text(addr, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
-        if ('${o['customer_notes'] ?? ''}'.isNotEmpty) Text('ملاحظات: ${o['customer_notes']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
-        sp,
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(10)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للتاجر: $payStore', style: const TextStyle(fontSize: 14)),
-            Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-          ]),
-        ),
-        sp,
-        Row(children: [
-          Expanded(child: btn('موقع العميل', () => openMap(o['delivery_lat'], o['delivery_lng']))),
-          const SizedBox(width: 8),
-          Expanded(child: btn('كلّم العميل', () => callPhone(o['customer_phone']))),
-        ]),
-        sp,
-        sp,
-        if (!atCustomer) const Text('خانة الكود هتظهر أول ما توصل للعميل', style: TextStyle(color: kMuted)),
-        if (atCustomer) codeBox('كود التسليم', () => verify('delivery'), 'تم التسليم'),
-      ]);
+      if (items.isNotEmpty) blocks.add(tile(Column(crossAxisAlignment: CrossAxisAlignment.start, children: itemsBlock(items)), flex: 2));
+      if (!pickedUp) {
+        blocks.addAll([
+          tile(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('استلم من التاجر: ${o['store_name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
+          ]), flex: 2),
+          tile(
+              Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              bg: kBrandTint),
+          tile(
+              Row(children: [
+                Icon(o['status'] == 'ready' ? Icons.check_circle : Icons.hourglass_top, color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
+                const SizedBox(width: 8),
+                Text(o['status'] == 'ready' ? 'الطلب جاهز، اطلع استلمه' : 'التاجر لسه بيجهّز الطلب', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              ]),
+              bg: o['status'] == 'ready' ? Colors.green.shade100 : Colors.orange.shade50),
+          rowTile([btn('موقع التاجر', () => openMap(o['store_lat'], o['store_lng'])), btn('كلّم التاجر', () => callPhone(o['store_phone']))]),
+          if (atStore) codeBox('كود الاستلام', () => verify('pickup'), 'استلمت الطلب'),
+        ]);
+      } else {
+        final addr = [
+          '${o['delivery_address'] ?? ''}',
+          if ('${o['address_landmark'] ?? ''}'.isNotEmpty) 'علامة: ${o['address_landmark']}',
+          if ('${o['building_number'] ?? ''}'.isNotEmpty) 'عمارة ${o['building_number']}',
+          if ('${o['floor_number'] ?? ''}'.isNotEmpty) 'دور ${o['floor_number']}',
+          if ('${o['apartment_number'] ?? ''}'.isNotEmpty) 'شقة ${o['apartment_number']}',
+        ].where((s) => s.isNotEmpty).join(' · ');
+        blocks.addAll([
+          tile(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('وصّل لـ: ${o['customer_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              if ('${o['customer_phone'] ?? ''}'.isNotEmpty) Text('${o['customer_phone']}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMuted, fontSize: 14)),
+            ]),
+            Text(addr, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+            if ('${o['customer_notes'] ?? ''}'.isNotEmpty) Text('ملاحظات: ${o['customer_notes']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
+          ]), flex: 2),
+          tile(
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للتاجر: $payStore', style: const TextStyle(fontSize: 14)),
+                Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ]),
+              bg: kBrandTint),
+          rowTile([btn('موقع العميل', () => openMap(o['delivery_lat'], o['delivery_lng'])), btn('كلّم العميل', () => callPhone(o['customer_phone']))]),
+          if (atCustomer) codeBox('كود التسليم', () => verify('delivery'), 'تم التسليم'),
+        ]);
+      }
     }
+    if (msg != null) blocks.add(Text(msg!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700)));
 
-    if (msg != null) children.addAll([const SizedBox(height: 8), Text(msg!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700))]);
-
-    final col = Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
-    if (h <= 0) return Card(child: Padding(padding: const EdgeInsets.all(12), child: col));
-    // Fill the given height; if the content is taller it scrolls instead of overflowing.
-    return Card(
-      child: LayoutBuilder(
-        builder: (c, box) => SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
-          child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight - 24), child: IntrinsicHeight(child: col)),
-        ),
-      ),
-    );
+    final gap = fill ? 8.0 : 6.0;
+    final header = Row(children: [
+      Text('#${o['order_number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      const SizedBox(width: 8),
+      if (!failed) ...[
+        stepChip(1, 'استلام', pickedUp, !pickedUp),
+        const SizedBox(width: 6),
+        stepChip(2, 'توصيل', false, pickedUp),
+      ] else
+        const Text('طلب فاشل', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.red)),
+    ]);
+    final col = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      header,
+      for (final b in blocks) ...[SizedBox(height: gap), b],
+    ]);
+    return Card(child: Padding(padding: EdgeInsets.all(fill ? 10 : 12), child: col));
   }
 }
