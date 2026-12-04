@@ -31,6 +31,7 @@ class OrderPanelState extends State<OrderPanel> {
   final code = TextEditingController();
   bool busy = false;
   String? msg;
+  double k = 1.0; // grows with the screen height so the card fills the screen
   String? payStore; // what the courier pays the store at pickup (kept per order)
 
   Map<String, dynamic> get o => widget.order;
@@ -166,18 +167,18 @@ class OrderPanelState extends State<OrderPanel> {
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(flex: 5, child: SizedBox(height: 46, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
+        Expanded(flex: 5, child: SizedBox(height: 46 * k, child: FilledButton(onPressed: busy ? null : onGo, child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))))),
       ]);
 
   Widget btn(String t, VoidCallback f, {bool outlined = true, Color? color}) => SizedBox(
         width: double.infinity,
-        height: 40,
+        height: 40 * k,
         child: outlined
             ? OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 40), foregroundColor: color, textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(minimumSize: Size(48, 40 * k), foregroundColor: color, textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 onPressed: busy ? null : f,
                 child: Text(t))
-            : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(48, 40)), onPressed: busy ? null : f, child: Text(t)),
+            : FilledButton(style: FilledButton.styleFrom(minimumSize: Size(48, 40 * k)), onPressed: busy ? null : f, child: Text(t)),
       );
 
   String itemLine(dynamic i) =>
@@ -210,7 +211,17 @@ class OrderPanelState extends State<OrderPanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
+        final h = c.hasBoundedHeight ? c.maxHeight : 0.0;
+        k = h > 0 ? (h / 470).clamp(1.0, 1.5) : 1.0;
+        return MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(textScaler: TextScaler.linear(k)),
+          child: card(ctx, h),
+        );
+      });
+
+  Widget card(BuildContext context, double h) {
+    final Widget sp = h > 0 ? const Spacer() : const SizedBox(height: 8);
     final failed = o['courier_failed_at'] != null;
     final pickedUp = o['pickup_verified_at'] != null;
     final atStore = o['arrived_store_at'] != null;
@@ -251,6 +262,7 @@ class OrderPanelState extends State<OrderPanel> {
     if (items.isNotEmpty && !failed) {
       children.addAll(itemsBlock(items));
     }
+    children.add(sp);
 
     if (failed) {
       children.addAll([
@@ -260,7 +272,7 @@ class OrderPanelState extends State<OrderPanel> {
         btn('كلّم التاجر', () => callPhone(o['store_phone'])),
         const SizedBox(height: 8),
         btn('روح للتاجر', () => openMap(o['store_lat'], o['store_lng'])),
-        const SizedBox(height: 12),
+        sp,
         codeBox('كود الإرجاع من التاجر', returnConfirm, 'تأكيد الإرجاع'),
       ]);
     } else if (!pickedUp) {
@@ -295,7 +307,8 @@ class OrderPanelState extends State<OrderPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
           ]),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        sp,
         if (!atStore) const Text('خانة الكود هتظهر أول ما توصل للتاجر', style: TextStyle(color: kMuted)),
         if (atStore) codeBox('كود الاستلام من التاجر', () => verify('pickup'), 'استلمت الطلب'),
       ]);
@@ -331,7 +344,8 @@ class OrderPanelState extends State<OrderPanel> {
           const SizedBox(width: 8),
           Expanded(child: btn('كلّم العميل', () => callPhone(o['customer_phone']))),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        sp,
         if (!atCustomer) const Text('خانة الكود هتظهر أول ما توصل للعميل', style: TextStyle(color: kMuted)),
         if (atCustomer) codeBox('كود التسليم من العميل', () => verify('delivery'), 'تم التسليم'),
       ]);
@@ -339,8 +353,16 @@ class OrderPanelState extends State<OrderPanel> {
 
     if (msg != null) children.addAll([const SizedBox(height: 8), Text(msg!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700))]);
 
+    final col = Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+    if (h <= 0) return Card(child: Padding(padding: const EdgeInsets.all(12), child: col));
+    // Fill the given height; if the content is taller it scrolls instead of overflowing.
     return Card(
-      child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
+      child: LayoutBuilder(
+        builder: (c, box) => SingleChildScrollView(
+          padding: const EdgeInsets.all(12),
+          child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight - 24), child: IntrinsicHeight(child: col)),
+        ),
+      ),
     );
   }
 }

@@ -351,7 +351,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       body: m == null
           ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
-          : RefreshIndicator(
+          : (tab == 0 && m['order'] != null && m['offer'] == null)
+              // A current order fills the screen: no list, no scrolling.
+              ? Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(children: [
+                    if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
+                    Expanded(child: OrderPanel(key: panelKey, order: Map<String, dynamic>.from(m['order'] as Map), onChanged: load)),
+                  ]),
+                )
+              : RefreshIndicator(
               onRefresh: load,
               child: ListView(padding: const EdgeInsets.all(10), children: [
                 if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
