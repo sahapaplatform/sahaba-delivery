@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:courier/api.dart';
 import 'package:courier/screens/home.dart' show money;
+import 'package:courier/screens/order_panel.dart' show forgetPayStore, prunePayStore;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:courier/theme.dart';
 
 void main() {
@@ -31,5 +33,25 @@ void main() {
     expect(money('100.00'), '100 ج');
     expect(money(12.5), '12.50 ج');
     expect(money('12.30'), '12.30 ج');
+  });
+
+  // 69: what the courier pays the store is only needed while the order is open.
+  test('pay_store_<id> is deleted once the order is no longer open', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({
+      'pay_store_aaa': '40',
+      'pay_store_bbb': '12',
+      'rt_refresh': 'keep-me',
+    });
+    final p = await SharedPreferences.getInstance();
+    await prunePayStore('bbb');
+    expect(p.getString('pay_store_aaa'), isNull, reason: 'a finished order keeps no amount');
+    expect(p.getString('pay_store_bbb'), '12', reason: 'the open order keeps its amount');
+    expect(p.getString('rt_refresh'), 'keep-me', reason: 'nothing else is touched');
+    await prunePayStore(null);
+    expect(p.getString('pay_store_bbb'), isNull, reason: 'no open order means nothing is kept');
+    await p.setString('pay_store_ccc', '7');
+    await forgetPayStore('ccc');
+    expect(p.getString('pay_store_ccc'), isNull, reason: 'delivery removes it straight away');
   });
 }

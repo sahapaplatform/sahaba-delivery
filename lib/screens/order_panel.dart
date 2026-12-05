@@ -20,6 +20,21 @@ Future<void> callPhone(dynamic phone) async {
   await launchUrl(Uri.parse('tel:$p'));
 }
 
+// pay_store_<id> هو المبلغ اللي المندوب هيدفعه للتاجر وقت الاستلام. ليه لازمة بس
+// وهو معاه الطلب شغال. أول ما الطلب يخلص (تسليم/إلغاء/إرجاع) الرقم ده بيتمسح من
+// الجهاز، عشان مايفضلش محفوظ على الموبايل من غير سبب.
+Future<void> prunePayStore(String? keepOrderId) async {
+  final p = await SharedPreferences.getInstance();
+  for (final k in p.getKeys().where((k) => k.startsWith('pay_store_')).toList()) {
+    if (keepOrderId == null || k != 'pay_store_$keepOrderId') await p.remove(k);
+  }
+}
+
+Future<void> forgetPayStore(String orderId) async {
+  final p = await SharedPreferences.getInstance();
+  await p.remove('pay_store_$orderId');
+}
+
 class OrderPanel extends StatefulWidget {
   final Map<String, dynamic> order;
   final Future<void> Function() onChanged;
@@ -80,6 +95,9 @@ class OrderPanelState extends State<OrderPanel> {
           if (mounted) setState(() => payStore = ps);
           if (mounted && (num.tryParse('${r['pay_store']}') ?? 0) > 0) await _info('ادفع للتاجر $ps');
         } else {
+          // الطلب خلص: المبلغ اللي كان هيتدفع للتاجر مالوش لازمة على الجهاز بعد كده
+          await forgetPayStore(id);
+          if (mounted) setState(() => payStore = null);
           if (mounted) await _info('تم التسليم. أجرك: ${money(r['courier_fee'])}');
         }
         await widget.onChanged();

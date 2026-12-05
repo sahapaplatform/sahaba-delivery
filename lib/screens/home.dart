@@ -147,6 +147,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         me = j;
         error = null;
       });
+      // pay_store_<id> ليه لازمة بس وهو معاه الطلب. أول ما الطلب يختفى من courier/me
+      // (اتسلّم أو اتلغى أو رجع) بنمسح المبلغ المحفوظ من الجهاز.
+      await prunePayStore((j['order'] as Map?)?['id']?.toString());
       syncLocationTimer();
       syncAlarm();
     } catch (e) {
