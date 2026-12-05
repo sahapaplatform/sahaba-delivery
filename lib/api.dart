@@ -12,6 +12,13 @@ class Api {
   static const base = 'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api';
   static String? token;
   static final http.Client _c = http.Client();
+  /// كل نداء بيتثبت على منطقة قاعدة البيانات (eu-west-1) بدل أقرب نقطة للمستخدم: الدالة تبقى جانب
+  /// قاعدة البيانات فزمن الاستعلام يبقى واحد لكل المستخدمين. (query parameter عشان الـCORS.)
+  static Uri _u(String path) => Uri.parse('$base/$path').replace(queryParameters: {
+        ...Uri.splitQueryString(Uri.parse('$base/$path').query),
+        'forceFunctionRegion': 'eu-west-1',
+      });
+
   static Future<bool>? _refreshing;
 
   static Future<bool> _refresh() =>
@@ -24,7 +31,7 @@ class Api {
     if (t == null) return false;
     try {
       final r = await _c
-          .post(Uri.parse('$base/courier/refresh'), headers: {'authorization': 'Bearer $t'})
+          .post(_u('courier/refresh'), headers: {'authorization': 'Bearer $t'})
           .timeout(const Duration(seconds: 20));
       if (r.statusCode != 200) return false;
       final j = jsonDecode(r.body);
@@ -60,7 +67,7 @@ class Api {
 
   static Future<dynamic> call(String method, String path,
       {Object? body, bool auth = true, bool retried = false}) async {
-    final uri = Uri.parse('$base/$path');
+    final uri = _u(path);
     final b = body == null ? null : jsonEncode(body);
     Future<http.Response> send() {
       final h = <String, String>{'content-type': 'application/json'};
