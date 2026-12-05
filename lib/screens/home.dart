@@ -106,7 +106,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void startPolling() {
     poll?.cancel();
-    poll = Timer.periodic(const Duration(seconds: 4), (_) => load());
+    // أندرويد: العرض/الحالة بيوصلوا لحظتها من الـFCM (offerEvents فوق)، فالدورة دى أمان بس كل دقيقة.
+    // الويب: مفيش push، فبيفضل ٤ ثوانى زى ما هو.
+    poll = Timer.periodic(Duration(seconds: kIsWeb ? 4 : 60), (_) => load());
   }
 
   @override
