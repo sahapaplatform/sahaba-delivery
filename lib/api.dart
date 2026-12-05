@@ -17,7 +17,8 @@ class Api {
   static Future<bool> _refresh() =>
       _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
 
-  // Token lives 90 days: the first 401 swaps it for a fresh one and retries.
+  // Token lives 7 days (COURIER_TTL in the api edge function); the first 401
+  // swaps it for a fresh one and retries. 90 days is the activation code, not the token.
   static Future<bool> _doRefresh() async {
     final t = token;
     if (t == null) return false;
