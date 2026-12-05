@@ -33,12 +33,16 @@ Future<Position?> currentPosition() async {
   }
 }
 
-Future<void> sendLocation() async {
+/// بيرجع true بس لو الموقع اتسجل على السيرفر فعلًا.
+Future<bool> sendLocation() async {
   final p = await currentPosition();
-  if (p == null) return;
+  if (p == null) return false;
   try {
     await Api.call('POST', 'courier/location', body: {'lat': p.latitude, 'lng': p.longitude, 'accuracy': p.accuracy});
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 class HomeScreen extends StatefulWidget {
@@ -223,7 +227,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> toggle(bool v) async {
     setState(() => busy = true);
     try {
-      if (v) await sendLocation();
+      if (v) {
+        // من غير موقع حديث مفيش عروض هتوصل أصلًا: التوزيع بيشترط آخر موقع أحدث من ١٠ دقايق.
+        // بدل ما يبقى «متاح» ومستني على الفاضي، بنقول للمندوب إن الموقع هو المشكلة.
+        final ok = await sendLocation();
+        if (!ok) {
+          toast('محتاج الموقع شغال عشان يوصلك طلبات. فعّل إذن الموقع وحاول تاني.');
+          return;
+        }
+      }
       await Api.call('POST', 'courier/available', body: {'available': v});
       await load();
     } catch (e) {

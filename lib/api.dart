@@ -38,6 +38,8 @@ class Api {
   static Future<void> saveToken(String t) async {
     token = t;
     final p = await SharedPreferences.getInstance();
+    // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
+    await p.remove('rt_refresh');
     await p.setString('token', t);
   }
 
@@ -45,6 +47,8 @@ class Api {
     token = null;
     final p = await SharedPreferences.getInstance();
     await p.remove('token');
+    // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج
+    await p.remove('rt_refresh');
     final nav = navKey.currentState;
     if (nav != null) {
       nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const ActivateScreen()), (_) => false);
