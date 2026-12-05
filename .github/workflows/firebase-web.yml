@@ -23,4 +23,11 @@ jobs:
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
       - name: Deploy
-        run: npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
+        env:
+          CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
+        run: |
+          if [ "$CHANNEL" = "live" ]; then
+            npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
+          else
+            npx -y firebase-tools@latest hosting:channel:deploy "$CHANNEL" --project menue-df707 --expires 7d --non-interactive
+          fi

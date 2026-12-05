@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../api.dart';
 import '../push.dart';
+import '../realtime.dart';
 import '../theme.dart';
 import 'activate.dart';
 import 'history.dart';
@@ -73,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? error;
   Timer? poll, locTimer, tick;
   StreamSubscription? sub;
+  RealtimeFeed? rt;
   Duration skew = Duration.zero; // server clock minus phone clock
   int? ringingFor; // offer expiry (ms) the alarm was started for
   bool busy = false;
@@ -86,6 +88,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     WidgetsBinding.instance.addObserver(this);
     sub = offerEvents.stream.listen((_) => load());
+    // تحديث لحظى من السيرفر: عروضى وطلباتى بس (RLS على order_events).
+    // لو فشل أى جزء منه، السؤال البطيء (٦٠ ثانية على أندرويد) شغال زى ما هو.
+    rt = RealtimeFeed(
+        path: 'courier/realtime',
+        token: () => Api.token,
+        prefKey: 'rt_refresh',
+        onChange: () => load());
+    rt!.start();
     load();
     startPolling();
     tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -101,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     keepAlive?.cancel();
     tick?.cancel();
     sub?.cancel();
+    rt?.stop();
     super.dispose();
   }
 
@@ -114,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      rt?.wake();
       load();
       startPolling();
     } else {
