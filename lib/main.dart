@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'secure_store.dart';
 import 'gate.dart';
 import 'push.dart';
 import 'screens/activate.dart';
@@ -15,8 +15,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   lockViewport();
   FlutterError.onError = (d) => debugPrint('flutter error: ${d.exceptionAsString()}');
-  final prefs = await SharedPreferences.getInstance();
-  Api.token = prefs.getString('token');
+  await SecureStore.migrateFromPrefs();
+  Api.token = await SecureStore.readToken();
   runApp(const CourierApp());
   // The first frame must not wait for Firebase.
   unawaited(() async {
