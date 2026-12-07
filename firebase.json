@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "sahaba-courier",
+    "site": "sahaba-delivery-app",
     "public": "build/web",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [{ "source": "**", "destination": "/index.html" }],

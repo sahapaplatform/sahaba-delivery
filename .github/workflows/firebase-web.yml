@@ -39,7 +39,7 @@ jobs:
           CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
         run: |
           if [ "$CHANNEL" = "live" ]; then
-            npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
+            npx -y firebase-tools@latest deploy --only hosting --project sahaba-cloud --non-interactive
           else
-            npx -y firebase-tools@latest hosting:channel:deploy "$CHANNEL" --project menue-df707 --expires 7d --non-interactive
+            npx -y firebase-tools@latest hosting:channel:deploy "$CHANNEL" --project sahaba-cloud --expires 7d --non-interactive
           fi
