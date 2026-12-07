@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import '../constants/app_strings.dart';
 import '../theme/app_colors.dart';
 
-/// Code entry as one box per digit. The digits are typed into a single hidden
-/// field, so paste, backspace and moving to the next box work on their own.
+/// إدخال الكود كصندوق لكل رقم — **كل صندوق حقل إدخال حقيقي**.
 ///
-/// الصندوق المرسوم بيتقري لقارئ الشاشة («الرقم الأول: ٥»)، وفوقه حقل إدخال حقيقي
-/// شفاف بصريًا — مش جوّه `Opacity` صفر، لأن الطبقة الشفافة بالكامل بتشيل الحقل من
-/// شجرة الـsemantics ومن عناصر الإدخال، فمحدش يقدر يكتب الكود (لا قارئ شاشة ولا كيبورد).
+/// قبل كده كانت الصناديق مرسومة وحقل واحد شفاف بيتحط فوقها في `Stack`؛ الحقل ده
+/// كان بيطلع بره الشاشة في شاشة الطلب (جوه `FittedBox`/`ListView`) والكتابة
+/// مكانتش بتوصل. دلوقتي مفيش حقل مخفي: كل صندوق `TextField` بعرضه وحدوده،
+/// فالمكان اللي بيتكتب فيه هو نفسه اللي بيتشاف، وقارئ الشاشة بيلاقي أربع حقول
+/// بأسماء واضحة («الرقم الأول»…).
 class OtpCode extends StatefulWidget {
   final TextEditingController controller;
   final int length;
@@ -34,132 +35,159 @@ class OtpCode extends StatefulWidget {
 }
 
 class _OtpCodeState extends State<OtpCode> {
-  FocusNode? _own;
-  FocusNode get _focus => widget.focusNode ?? (_own ??= FocusNode());
+  late final List<TextEditingController> _box;
+  late final List<FocusNode> _nodes;
+
+  /// بنمنع اللفة: تغيير صندوق بيحدّث الـcontroller، والـcontroller بيرجع يحدّث الصناديق.
+  bool _sync = false;
 
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_changed);
+    _box = List.generate(widget.length, (_) => TextEditingController());
+    _nodes = List.generate(widget.length, (_) => FocusNode());
+    for (var i = 0; i < widget.length; i++) {
+      final at = i;
+      _box[i].addListener(() => _onBox(at));
+    }
+    widget.controller.addListener(_fromOutside);
+    _fill(widget.controller.text);
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_changed);
-    _own?.dispose();
+    widget.controller.removeListener(_fromOutside);
+    for (final c in _box) {
+      c.dispose();
+    }
+    for (final n in _nodes) {
+      n.dispose();
+    }
     super.dispose();
   }
 
-  // Keep the caret at the end so backspace always removes the last digit.
-  void _changed() {
-    final t = widget.controller.text;
-    final sel = widget.controller.selection;
-    if (sel.start != t.length || sel.end != t.length) {
-      widget.controller.selection = TextSelection.collapsed(offset: t.length);
+  String get _typed => _box.map((c) => c.text).join();
+
+  void _fill(String text) {
+    _sync = true;
+    for (var i = 0; i < widget.length; i++) {
+      final d = i < text.length ? text[i] : '';
+      if (_box[i].text != d) _box[i].text = d;
     }
+    _sync = false;
+  }
+
+  void _fromOutside() {
+    if (_sync) return;
+    _fill(widget.controller.text);
+    final t = widget.controller.text;
     if (widget.onFilled != null && t.length == widget.length)
       widget.onFilled!(t);
   }
 
+  void _onBox(int i) {
+    if (_sync) return;
+    final raw = _box[i].text.replaceAll(RegExp(r'\D'), '');
+    _sync = true;
+    if (raw.isEmpty) {
+      // مسح الرقم من الصندوق
+      if (_box[i].text.isNotEmpty) _box[i].text = '';
+    } else if (raw.length > 1) {
+      // لصق أو كتابة سريعة: وزّع الأرقام من الصندوق ده ورا بعضها
+      for (var j = 0; j < raw.length && i + j < widget.length; j++) {
+        _box[i + j].text = raw[j];
+      }
+      _nodes[(i + raw.length).clamp(0, widget.length - 1)].requestFocus();
+    } else {
+      if (_box[i].text != raw) _box[i].text = raw;
+      _box[i].selection = const TextSelection.collapsed(offset: 1);
+      if (i + 1 < widget.length) _nodes[i + 1].requestFocus();
+    }
+    _sync = false;
+    final typed = _typed;
+    if (widget.controller.text != typed) widget.controller.text = typed;
+    if (widget.onFilled != null && typed.length == widget.length)
+      widget.onFilled!(typed);
+  }
+
+  /// باك سبيس في صندوق فاضي بيرجع للصندوق اللي قبله ويمسحه.
+  KeyEventResult _keys(int i, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    if (e.logicalKey != LogicalKeyboardKey.backspace)
+      return KeyEventResult.ignored;
+    if (_box[i].text.isNotEmpty || i == 0) return KeyEventResult.ignored;
+    _nodes[i - 1].requestFocus();
+    _box[i - 1].text = '';
+    return KeyEventResult.handled;
+  }
+
   @override
-  Widget build(
-    BuildContext context,
-  ) => ValueListenableBuilder<TextEditingValue>(
-    valueListenable: widget.controller,
-    builder: (context, v, _) {
-      final t = v.text;
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          // على الموبايل الخانات بتتمدّ على العرض المتاح زي الأول بالحرف (الجولدنج
-          // ثابت)، وعلى الشاشات الواسعة بتاخد عرض ثابت في النص بدل ما تطلع بره الشاشة.
-          LayoutBuilder(
-            builder: (context, c) {
-              final wide = c.maxWidth > 400;
-              // كل صندوق بيتقري لوحده: اسمه + الرقم اللي فيه (أو «فاضي»).
-              Widget box(int i) => Semantics(
-                label: otpDigitLabel(i),
-                value: i < t.length ? t[i] : kOtpDigitEmpty,
-                excludeSemantics: true,
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i < t.length ? kBrandTint : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: i == t.length ? kBrand : kLine,
-                      width: i == t.length ? 2 : 1,
-                    ),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6 * widget.k),
-                      child: Text(
-                        i < t.length ? t[i] : '',
-                        style: TextStyle(
-                          fontSize: 22 * widget.k,
-                          fontWeight: FontWeight.w800,
-                          color: kInk,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: wide
-                    ? MainAxisAlignment.center
-                    : MainAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < widget.length; i++) ...[
-                    if (i > 0) SizedBox(width: 8 * widget.k),
-                    if (wide)
-                      SizedBox(width: 46 * widget.k, child: box(i))
-                    else
-                      Expanded(child: box(i)),
-                  ],
-                ],
-              );
-            },
-          ),
-          // حقل إدخال حقيقي: عنصر إدخال فعلي في الصفحة — كيبورد فيزيائي، ولوحة أرقام
-          // على الموبايل، وقارئ شاشة بيلاقيه باسمه. شفاف بصريًا (النص والمؤشر والإطار)
-          // والصناديق اللي تحته هي اللي بترسم الأرقام. مفيش Opacity هنا بالمرة: أي طبقة
-          // شفافة بالكامل كانت بتشيل الحقل من شجرة الـsemantics ومن عناصر الإدخال.
-          TextField(
-            controller: widget.controller,
-            focusNode: _focus,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            showCursor: false,
-            cursorColor: Colors.transparent,
-            cursorWidth: 0,
-            maxLength: widget.length,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(widget.length),
-            ],
-            style: const TextStyle(color: Colors.transparent),
-            decoration: InputDecoration(
-              labelText: widget.semanticsLabel,
-              labelStyle: const TextStyle(color: Colors.transparent),
-              // الثيم بيعبّي الحقول بالأبيض وبيرسم إطار مدوّر؛ الحقل هنا لازم
-              // ميرسمش أي حاجة فوق الصناديق، فكل حالات الإطار بتبقى none.
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              filled: false,
-              counterText: '',
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
+  Widget build(BuildContext context) => Semantics(
+    label: widget.semanticsLabel,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < widget.length; i++) ...[
+          if (i > 0) SizedBox(width: 8 * widget.k),
+          Expanded(child: _boxField(i)),
         ],
-      );
-    },
+      ],
+    ),
   );
+
+  Widget _boxField(int i) {
+    final filled = _box[i].text.isNotEmpty;
+    final current = filled ? false : _firstEmpty == i;
+    final side = BorderSide(
+      color: current ? kBrand : kLine,
+      width: current ? 2 : 1,
+    );
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: side,
+    );
+    return Semantics(
+      label: otpDigitLabel(i),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (_, e) => _keys(i, e),
+        child: TextField(
+          controller: _box[i],
+          focusNode: _nodes[i],
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          textInputAction: i + 1 < widget.length
+              ? TextInputAction.next
+              : TextInputAction.done,
+          // مفيش حد لعدد الحروف هنا: لو المستخدم لصق الكود كله في صندوق واحد
+          // التوزيع بيحصل في _onBox. الحد هنا كان بيقطع اللصق على أول رقم.
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: TextStyle(
+            fontSize: 22 * widget.k,
+            fontWeight: FontWeight.w800,
+            color: kInk,
+          ),
+          decoration: InputDecoration(
+            counterText: '',
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(vertical: 14 * widget.k),
+            filled: true,
+            fillColor: filled ? kBrandTint : Colors.white,
+            border: border,
+            enabledBorder: border,
+            focusedBorder: border,
+            disabledBorder: border,
+          ),
+        ),
+      ),
+    );
+  }
+
+  int get _firstEmpty {
+    for (var i = 0; i < widget.length; i++) {
+      if (_box[i].text.isEmpty) return i;
+    }
+    return widget.length - 1;
+  }
 }
