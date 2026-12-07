@@ -19,16 +19,26 @@ class WalletTab extends StatelessWidget {
   const WalletTab({super.key, this.historyPreview, this.historyRepo});
 
   @override
-  Widget build(BuildContext context) {
-    final m = context.watch<HomeState>().me;
+  Widget build(BuildContext context) =>
+      BlocBuilder<HomeCubit, HomeState>(builder: (context, st) => _content(st));
+
+  Widget _content(HomeState st) {
+    final m = st.me;
     if (m == null) return const SizedBox.shrink();
-    final balance = m['balance'] is Map ? Map<String, dynamic>.from(m['balance'] as Map) : <String, dynamic>{};
-    final parts = m['pay_parts_recent'] is Map ? Map<String, dynamic>.from(m['pay_parts_recent'] as Map) : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead(kHeadWallet),
-      BalanceBoxes(balance, parts: parts),
-      const SectionHead(kHeadHistory),
-      HistoryList(preview: historyPreview, repo: historyRepo),
-    ]);
+    final balance = m['balance'] is Map
+        ? Map<String, dynamic>.from(m['balance'] as Map)
+        : <String, dynamic>{};
+    final parts = m['pay_parts_recent'] is Map
+        ? Map<String, dynamic>.from(m['pay_parts_recent'] as Map)
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHead(kHeadWallet),
+        BalanceBoxes(balance, parts: parts),
+        const SectionHead(kHeadHistory),
+        HistoryList(preview: historyPreview, repo: historyRepo),
+      ],
+    );
   }
 }

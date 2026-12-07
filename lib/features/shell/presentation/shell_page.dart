@@ -26,16 +26,28 @@ class ShellPage extends StatelessWidget {
   final HistoryRepo? historyRepo;
   final OrderRepo? orderRepo;
 
-  const ShellPage({super.key, this.previewMe, this.courierRepo, this.historyRepo, this.orderRepo});
+  const ShellPage({
+    super.key,
+    this.previewMe,
+    this.courierRepo,
+    this.historyRepo,
+    this.orderRepo,
+  });
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
-        providers: [
-          BlocProvider(create: (_) => HomeCubit(repo: courierRepo, preview: previewMe)),
-          BlocProvider(create: (_) => ShellCubit()),
-        ],
-        child: _ShellView(previewMe: previewMe, historyRepo: historyRepo, orderRepo: orderRepo),
-      );
+    providers: [
+      BlocProvider(
+        create: (_) => HomeCubit(repo: courierRepo, preview: previewMe),
+      ),
+      BlocProvider(create: (_) => ShellCubit()),
+    ],
+    child: _ShellView(
+      previewMe: previewMe,
+      historyRepo: historyRepo,
+      orderRepo: orderRepo,
+    ),
+  );
 }
 
 class _ShellView extends StatefulWidget {
@@ -81,7 +93,10 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
       context,
       whatsapp: '${m?['support_whatsapp'] ?? ''}',
       hasOrder: o != null && o['courier_failed_at'] == null,
-      pickedUp: o != null && o['pickup_verified_at'] != null && o['courier_failed_at'] == null,
+      pickedUp:
+          o != null &&
+          o['pickup_verified_at'] != null &&
+          o['courier_failed_at'] == null,
       failPending: o != null && o['fail_pending'] == true,
       orderNumber: o?['order_number'],
     );
@@ -91,89 +106,132 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final st = context.watch<HomeState>();
+  Widget build(BuildContext context) => BlocBuilder<HomeCubit, HomeState>(
+    builder: (context, st) => BlocBuilder<ShellCubit, ShellState>(
+      builder: (context, shellState) => _view(context, st, shellState.tab),
+    ),
+  );
+
+  Widget _view(BuildContext context, HomeState st, int tab) {
     final home = context.read<HomeCubit>();
     final shell = context.read<ShellCubit>();
-    final tab = context.watch<ShellState>().tab;
     final m = st.me;
     const titles = [kTabHome, kTabWallet, kTabAccount];
     return BlocListener<HomeCubit, HomeState>(
       listenWhen: (p, c) => c.toast != null && p.toast != c.toast,
       listener: (context, s) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.toast!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.toast!)));
         home.toastShown();
       },
       child: Scaffold(
         appBar: AppBar(
-            toolbarHeight: 44,
-            actions: [
-              if (m != null && tab == 0)
-                AvailabilitySwitch(
-                  available: st.available,
-                  locked: st.busy || st.order != null || st.offer != null,
-                  busy: st.busy,
-                  onChanged: home.toggleAvailable,
-                  onLockedTap: () {
-                    final sm = ScaffoldMessenger.of(context);
-                    sm.hideCurrentSnackBar();
-                    sm.showSnackBar(const SnackBar(content: Text(kCannotChangeStateWithOrder)));
-                  },
-                ),
-              if (m != null)
-                IconButton(
-                    tooltip: kSupportTooltip,
-                    visualDensity: VisualDensity.compact,
-                    iconSize: 22,
-                    icon: const Icon(Icons.headset_mic_outlined),
-                    onPressed: _support),
-              const SizedBox(width: 4),
-            ],
-            title: m == null
-                ? const Text(kAppName)
-                : tab == 0 && m['courier']?['number'] != null
-                    ? Row(children: [
-                        Text(titles[tab], style: const TextStyle(fontSize: 16)),
-                        const SizedBox(width: 8),
-                        Flexible(
-                            child: Text('#${m['courier']['number']}  ${m['courier']['name']}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kMuted))),
-                      ])
-                    : Text(titles[tab], style: const TextStyle(fontSize: 16))),
+          toolbarHeight: 44,
+          actions: [
+            if (m != null && tab == 0)
+              AvailabilitySwitch(
+                available: st.available,
+                locked: st.busy || st.order != null || st.offer != null,
+                busy: st.busy,
+                onChanged: home.toggleAvailable,
+                onLockedTap: () {
+                  final sm = ScaffoldMessenger.of(context);
+                  sm.hideCurrentSnackBar();
+                  sm.showSnackBar(
+                    const SnackBar(content: Text(kCannotChangeStateWithOrder)),
+                  );
+                },
+              ),
+            if (m != null)
+              IconButton(
+                tooltip: kSupportTooltip,
+                visualDensity: VisualDensity.compact,
+                iconSize: 22,
+                icon: const Icon(Icons.headset_mic_outlined),
+                onPressed: _support,
+              ),
+            const SizedBox(width: 4),
+          ],
+          title: m == null
+              ? const Text(kAppName)
+              : tab == 0 && m['courier']?['number'] != null
+              ? Row(
+                  children: [
+                    Text(titles[tab], style: const TextStyle(fontSize: 16)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '#${m['courier']['number']}  ${m['courier']['name']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: kMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Text(titles[tab], style: const TextStyle(fontSize: 16)),
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: shell.selectTab,
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.two_wheeler_outlined), selectedIcon: Icon(Icons.two_wheeler), label: kTabHome),
             NavigationDestination(
-                icon: Icon(Icons.account_balance_wallet_outlined),
-                selectedIcon: Icon(Icons.account_balance_wallet),
-                label: kTabWallet),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: kTabAccount),
+              icon: Icon(Icons.two_wheeler_outlined),
+              selectedIcon: Icon(Icons.two_wheeler),
+              label: kTabHome,
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: Icon(Icons.account_balance_wallet),
+              label: kTabWallet,
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: kTabAccount,
+            ),
           ],
         ),
         body: m == null
             ? Center(
                 child: st.error != null
-                    ? Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(st.error!),
-                        const SizedBox(height: 12),
-                        FilledButton(onPressed: home.load, child: const Text(kRetry)),
-                      ])
-                    : const Column(mainAxisSize: MainAxisSize.min, children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 12),
-                        Text(kConnecting, style: TextStyle(color: kMuted)),
-                      ]),
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(st.error!),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: home.load,
+                            child: const Text(kRetry),
+                          ),
+                        ],
+                      )
+                    : const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 12),
+                          Text(kConnecting, style: TextStyle(color: kMuted)),
+                        ],
+                      ),
               )
-            : Column(children: [
-                if (tab == 0 && st.available && (st.locWarn || m['courier']?['location_ok'] == false))
-                  LocationBanner(busy: st.busy, onRetry: () => home.toggleAvailable(true)),
-                Expanded(child: _body(m, st, tab)),
-              ]),
+            : Column(
+                children: [
+                  if (tab == 0 &&
+                      st.available &&
+                      (st.locWarn || m['courier']?['location_ok'] == false))
+                    LocationBanner(
+                      busy: st.busy,
+                      onRetry: () => home.toggleAvailable(true),
+                    ),
+                  Expanded(child: _body(m, st, tab)),
+                ],
+              ),
       ),
     );
   }
@@ -184,24 +242,48 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
     if (tab == 0 && order != null && st.offer == null) {
       return Padding(
         padding: const EdgeInsets.all(10),
-        child: Column(children: [
-          if (st.error != null)
-            Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(st.error!, style: const TextStyle(color: Colors.red))),
-          Expanded(child: OrderPanel(key: panelKey, order: order, repo: widget.orderRepo, onChanged: context.read<HomeCubit>().load)),
-        ]),
+        child: Column(
+          children: [
+            if (st.error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  st.error!,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            Expanded(
+              child: OrderPanel(
+                key: panelKey,
+                order: order,
+                repo: widget.orderRepo,
+                onChanged: context.read<HomeCubit>().load,
+              ),
+            ),
+          ],
+        ),
       );
     }
     return RefreshIndicator(
       onRefresh: context.read<HomeCubit>().load,
-      child: ListView(padding: const EdgeInsets.all(10), children: [
-        if (st.error != null)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(st.error!, style: const TextStyle(color: Colors.red))),
-        switch (tab) {
-          0 => HomeTab(panelKey: panelKey, orderRepo: widget.orderRepo),
-          1 => WalletTab(historyPreview: widget.previewMe?['history'] as List?, historyRepo: widget.historyRepo),
-          _ => AccountTab(me: m),
-        },
-      ]),
+      child: ListView(
+        padding: const EdgeInsets.all(10),
+        children: [
+          if (st.error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(st.error!, style: const TextStyle(color: Colors.red)),
+            ),
+          switch (tab) {
+            0 => HomeTab(panelKey: panelKey, orderRepo: widget.orderRepo),
+            1 => WalletTab(
+              historyPreview: widget.previewMe?['history'] as List?,
+              historyRepo: widget.historyRepo,
+            ),
+            _ => AccountTab(me: m),
+          },
+        ],
+      ),
     );
   }
 }
