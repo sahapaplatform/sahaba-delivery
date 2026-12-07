@@ -24,8 +24,6 @@ jobs:
         with:
           flutter-version: '3.50.1'
           cache: true
-      - name: Add web target
-        run: flutter create --platforms web --project-name courier .
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn
       - name: Deploy credentials
