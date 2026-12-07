@@ -32,8 +32,12 @@ class OrderCodeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // مفيش `Semantics` حوالين الحقل: اللفة دي كانت بتدمج الحقل وكل اللي حواليه
+    // (الأزرار وصناديق الأرقام) في عقدة واحدة، فقارئ الشاشة مكانش بيلاقي حقل إدخال
+    // أصلاً. الحقل نفسه شايل اسمه من `semanticsLabel`، والعنوان مكتوب فوقه.
     final boxes = Semantics(
-      label: hint,
+      container: true,
+      explicitChildNodes: true,
       child: OtpCode(
         controller: controller,
         length: 4,

@@ -4,10 +4,10 @@ import 'package:courier/core/widgets/otp_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// حقل الكود لازم يتقري ويشتغل مع قارئ الشاشة: كل صندوق بيقول اسمه والرقم اللي
-/// فيه، والحقل الحقيقي (الشفاف) لازم يكون في شجرة الـsemantics عشان الكتابة توصل.
+/// كل صندوق في الكود لازم يكون حقل إدخال حقيقي باسم واضح: مكان الكتابة هو نفسه
+/// المكان اللي بيتشاف، وقارئ الشاشة بيلاقي الحقول مش نصوص ساكنة.
 void main() {
-  testWidgets('صناديق الكود والحقل الشفاف مقروءين لقارئ الشاشة', (
+  testWidgets('كل صندوق حقل إدخال حقيقي باسمه، والكتابة بتتوزع عليه', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
@@ -22,42 +22,41 @@ void main() {
             child: SizedBox(
               width: 320,
               height: 54,
-              child: OtpCode(controller: controller, length: 6),
+              child: OtpCode(controller: controller, length: 4),
             ),
           ),
         ),
       ),
     );
 
-    // كل صندوق ليه اسمه، والفاضي بيقول «فاضي».
-    for (var i = 0; i < 6; i++) {
-      final f = find.bySemanticsLabel(otpDigitLabel(i));
+    // أربع حقول إدخال، كل واحد باسمه.
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(4));
+    for (var i = 0; i < 4; i++) {
       expect(
-        f,
+        find.bySemanticsLabel(otpDigitLabel(i)),
         findsOneWidget,
         reason: 'الصندوق ${i + 1} مالوش اسم لقارئ الشاشة',
       );
-      expect(tester.getSemantics(f).value, kOtpDigitEmpty);
     }
 
-    // الحقل الشفاف نفسه ظاهر للـsemantics باسمه.
-    expect(find.bySemanticsLabel(kOtpFieldLabel), findsOneWidget);
+    // الكتابة في أول صندوق بتتوزع على الصناديق، والـcontroller بياخد الكود كامل.
+    await tester.enterText(fields.at(0), '6518');
+    await tester.pump();
+    expect(controller.text, '6518');
+    for (var i = 0; i < 4; i++) {
+      expect(
+        tester.widget<TextField>(fields.at(i)).controller!.text,
+        '6518'[i],
+      );
+    }
 
-    // لما الأرقام تتكتب، كل صندوق بيقول الرقم اللي فيه.
+    // وقيمة من بره (controller) بتنزل على الصناديق.
     controller.text = '12';
     await tester.pump();
-    expect(
-      tester.getSemantics(find.bySemanticsLabel(otpDigitLabel(0))).value,
-      '1',
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel(otpDigitLabel(1))).value,
-      '2',
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel(otpDigitLabel(2))).value,
-      kOtpDigitEmpty,
-    );
+    expect(tester.widget<TextField>(fields.at(0)).controller!.text, '1');
+    expect(tester.widget<TextField>(fields.at(1)).controller!.text, '2');
+    expect(tester.widget<TextField>(fields.at(2)).controller!.text, '');
 
     handle.dispose();
   });
