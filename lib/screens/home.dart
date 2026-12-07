@@ -86,6 +86,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Map<String, dynamic>? me;
+  bool _loading = false;
+  final DateTime _startedAt = DateTime.now();
   String? error;
   // متاح على السيرفر بس الموقع مش شغال: بنفضل متاح ونحذّر بدل ما نصفّر الحالة.
   bool locWarn = false;
@@ -136,7 +138,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     poll?.cancel();
     // أندرويد: العرض/الحالة بيوصلوا لحظتها من الـFCM (offerEvents فوق)، فالدورة دى أمان بس كل دقيقة.
     // الويب: مفيش push، فبيفضل ٤ ثوانى زى ما هو.
-    poll = Timer.periodic(Duration(seconds: kIsWeb ? 4 : 60), (_) => load());
+    // أول ٣٠ ثانية بعد فتح الشاشة بنجرّب كل ٣ ثوانى: لو أول نداء فشل، المندوب مايقعدش يستنى
+    // دقيقة كاملة على أندرويد وهو شايف الشاشة فاضية.
+    void schedule() {
+      final first = DateTime.now().difference(_startedAt) < const Duration(seconds: 30);
+      final secs = first ? 3 : (kIsWeb ? 4 : 60);
+      poll = Timer(Duration(seconds: secs), () {
+        load();
+        schedule();
+      });
+    }
+    schedule();
   }
 
   @override
@@ -151,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> load() async {
+    if (_loading) return;
+    _loading = true;
     try {
       final j = await Api.call('GET', 'courier/me') as Map<String, dynamic>;
       final st = DateTime.tryParse('${j['server_time']}');
@@ -167,6 +181,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       syncAlarm();
     } catch (e) {
       if (mounted) setState(() => error = errText(e));
+    } finally {
+      _loading = false;
     }
   }
 
@@ -428,7 +444,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
       body: m == null
-          ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
+          ? Center(
+              child: error != null
+                  ? Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(error!),
+                      const SizedBox(height: 12),
+                      FilledButton(onPressed: load, child: const Text('حاول تاني')),
+                    ])
+                  : const Column(mainAxisSize: MainAxisSize.min, children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('بيحاول يتصل…', style: TextStyle(color: kMuted)),
+                    ]),
+            )
           : Column(children: [
               if (tab == 0 && m['courier']?['is_available'] == true && (locWarn || m['courier']?['location_ok'] == false)) locationBanner(),
               Expanded(child: (tab == 0 && m['order'] != null && m['offer'] == null)

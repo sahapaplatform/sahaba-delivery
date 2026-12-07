@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -59,17 +61,64 @@ class _OrderHistoryState extends State<OrderHistory> {
   Future<void> load() async {
     try {
       final r = await Api.call('GET', 'courier/history');
-      if (mounted) setState(() => rows = (r['orders'] as List?) ?? const []);
+      if (mounted) setState(() {
+        rows = (r['orders'] as List?) ?? const [];
+        failed = false;
+      });
     } catch (_) {
       if (mounted) setState(() => failed = true);
+      // محاولة تانية لوحدها كل ٥ ثوانى (٦ مرات) بدل ما الشاشة تقعد على السبندر للأبد.
+      if (mounted && rows == null && _tries++ < 6) {
+        _retry?.cancel();
+        _retry = Timer(const Duration(seconds: 5), () {
+          if (mounted) load();
+        });
+      }
     }
+  }
+
+  int _tries = 0;
+  Timer? _retry;
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (failed) return const Padding(padding: EdgeInsets.all(16), child: Center(child: Text('مقدرناش نحمّل الطلبات', style: TextStyle(color: kMuted))));
+    if (failed) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('مقدرناش نحمّل الطلبات', style: TextStyle(color: kMuted)),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () {
+                setState(() => failed = false);
+                load();
+              },
+              child: const Text('حاول تاني'),
+            ),
+          ]),
+        ),
+      );
+    }
     final r = rows;
-    if (r == null) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+    if (r == null) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 12),
+            Text('بيحاول يتصل…', style: TextStyle(color: kMuted)),
+          ]),
+        ),
+      );
+    }
     if (r.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Center(child: Text('مفيش طلبات سابقة', style: TextStyle(color: kMuted))));
     return Column(children: [
       for (final x in r) ...[
