@@ -160,6 +160,16 @@ void main() {
     expect(find.text(kDebtBlocked), findsOneWidget);
   });
 
+
+  testWidgets('لو السيرفر حط الحقلين في الجذر بدل balance', (t) async {
+    final me = meJson();
+    me['debt_warning'] = true;
+    me['debt_blocked'] = true;
+    await pumpShell(t, me);
+    expect(t.takeException(), isNull);
+    expect(find.text(kDebtBlocked), findsOneWidget);
+  });
+
   test('COURIER_DEBT_LIMIT بيطلع رسالة القفل نفسها', () {
     expect(errText(ApiError('COURIER_DEBT_LIMIT')), kDebtBlocked);
   });
