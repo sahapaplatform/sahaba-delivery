@@ -310,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Tab 2: the three boxes and the net, nothing else.
   List<Widget> walletTab(Map<String, dynamic> m) => [
         head('حسابك مع سحابة'),
-        BalanceBoxes(Map<String, dynamic>.from(m['balance'] as Map)),
+        BalanceBoxes(Map<String, dynamic>.from(m['balance'] as Map), parts: (m['pay_parts_recent'] is Map) ? Map<String, dynamic>.from(m['pay_parts_recent'] as Map) : null),
         head('طلباتك السابقة'),
         OrderHistory(preview: widget.previewMe?['history'] as List?),
       ];
@@ -455,7 +455,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 // Three boxes (order money / Sahaba fee / courier pay) and the net.
 class BalanceBoxes extends StatelessWidget {
   final Map<String, dynamic> b;
-  const BalanceBoxes(this.b, {super.key});
+  // مكونات أجر آخر ٥ طلبات من السيرفر (pay_parts_recent) — مش تفصيل وهمي للرصيد.
+  final Map<String, dynamic>? parts;
+  const BalanceBoxes(this.b, {this.parts, super.key});
 
   Widget box(String label, dynamic v) => Expanded(
         child: Container(
@@ -479,7 +481,7 @@ class BalanceBoxes extends StatelessWidget {
         const SizedBox(width: 8),
         box('رسوم سحابة', b['sahaba_fee']),
         const SizedBox(width: 8),
-        box('أجرك', -(num.tryParse('${b['courier_pay']}') ?? 0)),
+        box('أجرك', (num.tryParse('${b['courier_pay']}') ?? 0).abs()),
       ]),
       const SizedBox(height: 14),
       Container(
@@ -488,6 +490,23 @@ class BalanceBoxes extends StatelessWidget {
         decoration: BoxDecoration(color: kBrandTint, borderRadius: BorderRadius.circular(12)),
         child: Text('الصافي: $line', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       ),
+      if (parts != null && (num.tryParse('${parts!['n']}') ?? 0) > 0) ...[
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('مكونات أجر آخر ${parts!['n']} طلب', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            const SizedBox(height: 6),
+            Text('مسافة الاستلام: ${money(parts!['pickup_distance'])} ج', style: const TextStyle(fontSize: 13)),
+            Text('الاستلام: ${money(parts!['pickup_fee'])} ج', style: const TextStyle(fontSize: 13)),
+            Text('مسافة التسليم: ${money(parts!['delivery_distance'])} ج', style: const TextStyle(fontSize: 13)),
+            Text('التسليم: ${money(parts!['delivery_fee'])} ج', style: const TextStyle(fontSize: 13)),
+            Text('الإجمالي: ${money(parts!['total'])} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+          ]),
+        ),
+      ],
     ]);
   }
 }

@@ -166,7 +166,7 @@ class OrderPanelState extends State<OrderPanel> {
         ),
       );
 
-  Widget codeBox(String hint, VoidCallback onGo, String button) {
+  Widget codeBox(String hint, VoidCallback onGo, String button, {bool enabled = true}) {
     final boxes = Semantics(
       label: hint,
       child: OtpCode(controller: code, length: 4, k: k),
@@ -188,7 +188,7 @@ class OrderPanelState extends State<OrderPanel> {
       SizedBox(
         height: 46 * k,
         child: FilledButton(
-            onPressed: busy ? null : onGo,
+            onPressed: busy || !enabled ? null : onGo,
             child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))),
       ),
     ]);
@@ -251,6 +251,12 @@ class OrderPanelState extends State<OrderPanel> {
     final atStore = o['arrived_store_at'] != null;
     final atCustomer = o['arrived_customer_at'] != null;
     final cash = o['payment_method'] == 'cash';
+    // مبلغ التاجر: null مش صفر. على الطلبات الكاش بس، الحقل الناقص بيقفل الاستلام.
+    final rawStore = o['pay_store_amount'];
+    final storeAmount = num.tryParse('${rawStore}') ?? 0;
+    final storeUnknown = cash && (rawStore == null || num.tryParse('${rawStore}') == null);
+    final paidToStore = (num.tryParse('${o['paid_to_store_amount']}') ?? 0).abs();
+    final storeRefunded = (num.tryParse('${o['store_refund_amount']}') ?? 0).abs();
 
     Widget stepChip(int n, String label, bool done, bool current) => Expanded(
           child: Container(
@@ -318,6 +324,11 @@ class OrderPanelState extends State<OrderPanel> {
         tile(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('الطلب فشل. رجّعه للتاجر', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red)),
           Text('التاجر: ${o['store_name']}'),
+          if (cash && paidToStore > 0)
+            Text(storeRefunded > 0
+                    ? 'التاجر رجّعلك ${money(storeRefunded)} من ${money(paidToStore)}'
+                    : 'خد فلوسك من التاجر: ${money(paidToStore)}',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Colors.red)),
         ])),
         rowTile([btn('روح للتاجر', () => openMap(o['store_lat'], o['store_lng'])), btn('كلّم التاجر', () => callPhone(o['store_phone']))]),
         codeBox('كود الإرجاع', returnConfirm, 'تأكيد الإرجاع'),
@@ -331,9 +342,11 @@ class OrderPanelState extends State<OrderPanel> {
             if ('${o['store_address'] ?? ''}'.isNotEmpty) Text('${o['store_address']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 14)),
           ]), flex: 2),
           tile(
-              Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              bg: kBrandTint),
+              Text(storeUnknown
+                      ? 'مش قادر أحدد مبلغ التاجر — كلّم الدعم'
+                      : (storeAmount > 0 ? 'ادفع للتاجر: ${money(rawStore)}' : 'متدفعش للتاجر'),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: storeUnknown ? Colors.red.shade800 : kInk)),
+              bg: storeUnknown ? Colors.red.shade50 : kBrandTint),
           tile(payBlock(), bg: Colors.green.shade50),
           tile(
               Row(children: [
@@ -343,7 +356,7 @@ class OrderPanelState extends State<OrderPanel> {
               ]),
               bg: o['status'] == 'ready' ? Colors.green.shade100 : Colors.orange.shade50),
           rowTile([btn('موقع التاجر', () => openMap(o['store_lat'], o['store_lng'])), btn('كلّم التاجر', () => callPhone(o['store_phone']))]),
-          if (atStore) codeBox('كود الاستلام', () => verify('pickup'), 'استلمت الطلب'),
+          if (atStore) codeBox('كود الاستلام', () => verify('pickup'), 'استلمت الطلب', enabled: !storeUnknown),
         ]);
       } else {
         final addr = [
@@ -364,7 +377,7 @@ class OrderPanelState extends State<OrderPanel> {
           ]), flex: 2),
           tile(
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للتاجر: $payStore', style: const TextStyle(fontSize: 14)),
+                if (paidToStore > 0) Text('دفعت للتاجر: ${money(paidToStore)}', style: const TextStyle(fontSize: 14)),
                 Text((num.tryParse('${o['collect_from_customer']}') ?? (cash ? (num.tryParse('${o['total']}') ?? 0) : 0)) > 0
                     ? 'حصّل من العميل: ${money(o['collect_from_customer'] ?? o['total'])}'
                     : 'متحصّلش من العميل (مدفوع أونلاين)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
