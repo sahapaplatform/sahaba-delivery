@@ -283,6 +283,27 @@ class OrderPanelState extends State<OrderPanel> {
       return fill ? Expanded(flex: flex, child: box) : box;
     }
 
+    // قرار المالك 2026-12-07: أجر المندوب قسم منفصل تمامًا عن فلوس العميل وفلوس المتجر،
+    // بأربع خانات + الإجمالي. الأرقام بتيجي من السيرفر (private.courier_pay) مش محسوبة في الواجهة.
+    Widget payBlock() {
+      final pay = o['courier_pay'];
+      if (pay is! Map) return const SizedBox.shrink();
+      final parts = (pay['parts'] as Map?) ?? const {};
+      final km = (pay['km'] as Map?) ?? const {};
+      final rates = (pay['rates'] as Map?) ?? const {};
+      String n(dynamic v) => money(v ?? 0);
+      final pk = num.tryParse('${km['pickup'] ?? 0}') ?? 0;
+      final dk = num.tryParse('${km['delivery'] ?? 0}') ?? 0;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('أجرك', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        Text('مسافة الاستلام: ${n(pk)} كم × ${n(rates['per_km_pickup'])} = ${n(parts['pickup_distance'])} ج', style: const TextStyle(fontSize: 13)),
+        Text('الاستلام: ${n(parts['pickup_fee'])} ج', style: const TextStyle(fontSize: 13)),
+        Text('مسافة التسليم: ${n(dk)} كم × ${n(rates['per_km_delivery'])} = ${n(parts['delivery_distance'])} ج', style: const TextStyle(fontSize: 13)),
+        Text('التسليم: ${n(parts['delivery_fee'])} ج', style: const TextStyle(fontSize: 13)),
+        Text('إجمالي أجرك: ${n(pay['total'])} ج', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Colors.green.shade900)),
+      ]);
+    }
+
     Widget rowTile(List<Widget> kids) {
       final r = Row(crossAxisAlignment: fill ? CrossAxisAlignment.stretch : CrossAxisAlignment.center, children: [
         for (var i = 0; i < kids.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: kids[i])],
@@ -313,6 +334,7 @@ class OrderPanelState extends State<OrderPanel> {
               Text((num.tryParse('${o['pay_store_amount']}') ?? 0) > 0 ? 'ادفع للتاجر: ${money(o['pay_store_amount'])}' : 'متدفعش للتاجر',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               bg: kBrandTint),
+          tile(payBlock(), bg: Colors.green.shade50),
           tile(
               Row(children: [
                 Icon(o['status'] == 'ready' ? Icons.check_circle : Icons.hourglass_top, color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
@@ -343,9 +365,12 @@ class OrderPanelState extends State<OrderPanel> {
           tile(
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (payStore != null && (num.tryParse('${o['pay_store_amount']}') ?? 0) > 0) Text('دفعت للتاجر: $payStore', style: const TextStyle(fontSize: 14)),
-                Text(cash ? 'حصّل من العميل: ${money(o['total'])}' : 'مدفوع أونلاين، متحصّلش حاجة', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text((num.tryParse('${o['collect_from_customer']}') ?? (cash ? (num.tryParse('${o['total']}') ?? 0) : 0)) > 0
+                    ? 'حصّل من العميل: ${money(o['collect_from_customer'] ?? o['total'])}'
+                    : 'متحصّلش من العميل (مدفوع أونلاين)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               ]),
               bg: kBrandTint),
+          tile(payBlock(), bg: Colors.green.shade50),
           rowTile([btn('موقع العميل', () => openMap(o['delivery_lat'], o['delivery_lng'])), btn('كلّم العميل', () => callPhone(o['customer_phone']))]),
           if (atCustomer) codeBox('كود التسليم', () => verify('delivery'), 'تم التسليم'),
         ]);
