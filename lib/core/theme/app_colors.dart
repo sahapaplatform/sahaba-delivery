@@ -24,6 +24,7 @@ const kStatusCancelled = Color(0xFFDC2626);
 // عناصر الحالة (سويتش الإتاحة، الحقول)
 const kSwitchOff = Color(0xFFCBD5CE);
 const kDanger = Color(0xFFDC2626);
+const kDangerTint = Color(0xFFFDECEC); // خلفية شريط قفل المديونية
 
 // بانر "متاح بس الموقع مش شغال"
 const kWarnBg = Color(0xFFFFF4E5);

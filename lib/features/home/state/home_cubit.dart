@@ -49,6 +49,20 @@ class HomeState extends Equatable {
   Map<String, dynamic>? get offer => me?['offer'] is Map ? Map<String, dynamic>.from(me!['offer'] as Map) : null;
   bool get available => me?['courier']?['is_available'] == true;
 
+  /// حقل boolean من رد السيرفر: جوه balance، أو في الجذر لو السيرفر حطه فوق.
+  /// ممنوع نحسب المديونية من net هنا: السيرفر هو اللي بيقرر الحدود.
+  bool _serverFlag(String key) {
+    final b = me?['balance'];
+    if (b is Map && b[key] == true) return true;
+    return me?[key] == true;
+  }
+
+  /// الرصيد وصل حد التحذير (−٣٠٠): شريط أصفر، والشغل مكمّل.
+  bool get debtWarning => _serverFlag('debt_warning');
+
+  /// الرصيد وصل حد القفل (−٥٠٠): مفيش طلبات جديدة لحد ما يورّد.
+  bool get debtBlocked => _serverFlag('debt_blocked');
+
   /// ساعة السيرفر دلوقتي.
   DateTime get serverNow => DateTime.now().add(skew);
 

@@ -48,12 +48,14 @@ class HomeTab extends StatelessWidget {
             onChanged: cubit.load,
           ),
         if (offer == null && order == null)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
             child: Center(
               child: Text(
-                kNoOrdersNow,
-                style: TextStyle(color: kMuted, fontSize: 16),
+                // القفل مش زي «مفيش طلبات»: لازم المندوب يعرف إن السبب مديونية.
+                st.debtBlocked ? kDebtBlockedEmpty : kNoOrdersNow,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: kMuted, fontSize: 16),
               ),
             ),
           ),

@@ -8,6 +8,7 @@ import '../../account/presentation/account_tab.dart';
 import '../../history/domain/history_repo.dart';
 import '../../home/domain/courier_repo.dart';
 import '../../home/presentation/availability_switch.dart';
+import '../../home/presentation/debt_banner.dart';
 import '../../home/presentation/home_tab.dart';
 import '../../home/presentation/location_banner.dart';
 import '../../home/state/home_cubit.dart';
@@ -222,6 +223,12 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
               )
             : Column(
                 children: [
+                  // شريط المديونية فوق أي حاجة في الرئيسية: بيبان حتى وهو معاه طلب،
+                  // لأن الطلب بيملأ الشاشة وبيتخطى تاب الرئيسية.
+                  if (tab == 0 && st.debtBlocked)
+                    const DebtBanner(blocked: true)
+                  else if (tab == 0 && st.debtWarning)
+                    const DebtBanner(blocked: false),
                   if (tab == 0 &&
                       st.available &&
                       (st.locWarn || m['courier']?['location_ok'] == false))
