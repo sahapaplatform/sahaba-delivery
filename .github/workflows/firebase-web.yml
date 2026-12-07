@@ -38,7 +38,6 @@ jobs:
         env:
           CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
         run: |
-          npx -y firebase-tools@latest hosting:sites:create "$SITE" --project menue-df707 --non-interactive || true
           if [ "$CHANNEL" = "live" ]; then
             npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
           else
