@@ -1,0 +1,144 @@
+// ثلاث حالات عرض بلّغ عنها المختبر على اللايف:
+// ١) كارت العرض بيطبع «مسافة التوصيل: - كم» لما السيرفر يبعت null.
+// ٢) مبلغ التاجر لازم يتعرض مطلق وبصيغة «اتسلّم للمتجر»، لأن الـAPI بيرجّعه بالسالب.
+// ٣) زر «حدّث موقعي» كان ساكت لو الكيوبت مشغول.
+import 'dart:async';
+
+import 'package:courier/app/theme.dart';
+import 'package:courier/core/constants/app_strings.dart';
+import 'package:courier/core/location/location_service.dart';
+import 'package:courier/features/order/domain/order_repo.dart';
+import 'package:courier/features/order/presentation/order_panel.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeRepo implements OrderRepo {
+  @override
+  Future<Map<String, dynamic>> verify(
+    String id,
+    String purpose,
+    String code, {
+    double? lat,
+    double? lng,
+  }) async => {'ok': true};
+  @override
+  Future<Map<String, dynamic>> returnOrder(String id, String code) async => {
+    'ok': true,
+  };
+  @override
+  Future<void> fail(String id, {double? lat, double? lng}) async {}
+  @override
+  Future<void> storeProblem(String id, String note) async {}
+}
+
+Map<String, dynamic> _order({Object? paidToStore = -95}) => {
+  'id': 'ca7a52df-2c35-4490-afa1-0ff5d90ea061',
+  'order_number': 990107,
+  'status': 'out_for_delivery',
+  'payment_method': 'cash',
+  'total': 157.8,
+  'pay_store_amount': 95,
+  'collect_from_customer': 157.8,
+  'paid_to_store_amount': paidToStore,
+  'store_refund_amount': 0,
+  'store_name': 'مطعم تجريبي',
+  'store_address': 'شارع التحرير، سموحة',
+  'store_phone': '01000000000',
+  'store_lat': 31.2001,
+  'store_lng': 29.9187,
+  'customer_name': 'أحمد',
+  'customer_phone': '01000000125',
+  'delivery_address': 'شارع اختبار ١',
+  'delivery_lat': 31.2217,
+  'delivery_lng': 29.9187,
+  'arrived_store_at': '2026-12-07T23:44:39.000Z',
+  'pickup_verified_at': '2026-12-07T23:44:52.000Z',
+  'arrived_customer_at': null,
+  'items': [
+    {'name': 'بيتزا مارجريتا', 'qty': 1, 'price': 95},
+  ],
+  'courier_pay': {
+    'parts': {
+      'pickup_fee': 5,
+      'pickup_distance': 0,
+      'delivery_fee': 28,
+      'delivery_distance': 4.8,
+    },
+    'km': {'pickup': 0, 'delivery': 2.4},
+    'rates': {
+      'pickup_fee': 5,
+      'per_km_pickup': 2,
+      'delivery_fee': 28,
+      'per_km_delivery': 2,
+      'currency': 'EGP',
+    },
+    'total': 57.8,
+    'currency': 'EGP',
+  },
+};
+
+void main() {
+  test('مسافة التوصيل الناقصة بتتعرض «مش متاح» مش شرطة', () {
+    expect(deliveryDistanceLine(null), '$kDeliveryDistance: $kNotAvailable');
+    expect(deliveryDistanceLine('null'), '$kDeliveryDistance: $kNotAvailable');
+    expect(deliveryDistanceLine(2.4), '$kDeliveryDistance: 2.4 كم');
+  });
+
+  test('مبلغ التاجر بصيغة «اتسلّم للمتجر»', () {
+    expect(paidToStore('95 ج'), 'اتسلّم للمتجر: 95 ج');
+  });
+
+  testWidgets('مبلغ التاجر بيظهر موجب على البانل رغم إن الـAPI بيرجّعه سالب', (
+    t,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: OrderPanel(
+            order: _order(paidToStore: -95),
+            onChanged: () async {},
+            repo: _FakeRepo(),
+            sendLocationFn: () async => LocationSend.sent,
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('اتسلّم للمتجر: 95 ج'), findsOneWidget);
+    expect(find.textContaining('-95'), findsNothing);
+  });
+
+  testWidgets('زر حدّث موقعي بيقول إنه بيبعت لما الكيوبت يبقى مشغول', (
+    t,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final gate = Completer<LocationSend>();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: OrderPanel(
+            order: _order(),
+            onChanged: () async {},
+            repo: _FakeRepo(),
+            sendLocationFn: () => gate.future,
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+
+    await t.tap(find.text(kRefreshLocation));
+    await t.pump();
+    await t.tap(find.text(kRefreshLocation));
+    await t.pump();
+    expect(find.text(kSendingLocationNow), findsOneWidget);
+
+    gate.complete(LocationSend.sent);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+  });
+}

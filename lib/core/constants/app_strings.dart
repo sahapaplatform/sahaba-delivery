@@ -163,8 +163,11 @@ String payStoreAmount(String amount) => 'ادفع للتاجر: $amount';
 /// "وصّل لـ: أحمد".
 String deliverTo(String name) => 'وصّل لـ: $name';
 
-/// "دفعت للتاجر: ١٠٠ ج".
-String paidToStore(String amount) => 'دفعت للتاجر: $amount';
+/// "اتسلّم للمتجر: ١٠٠ ج".
+///
+/// الـAPI بيرجّع `paid_to_store_amount` بالسالب (اتجاه الخصم في دفتر العهدة)،
+/// فالقيمة بتتعرض مطلقة والكلام بيوصف اللي حصل.
+String paidToStore(String amount) => 'اتسلّم للمتجر: $amount';
 
 /// "حصّل من العميل: ١٢٥ ج".
 String collectCash(String amount) => 'حصّل من العميل: $amount';
@@ -219,6 +222,9 @@ const kArrivalStoreHint =
 const kArrivalCustomerHint =
     'لسه مسجلناش وصولك للعميل. لو انت عند العميل: فعّل إذن الموقع واضغط «حدّث موقعي».';
 const kRefreshLocation = 'حدّث موقعي';
+
+/// بيتقال لما المندوب يدوس «حدّث موقعي» والكيوبت مشغول في دورة موقع شغالة.
+const kSendingLocationNow = 'بنبعت موقعك دلوقتي، استنى لحظة';
 const kLocationNeededForArrival =
     'مفيش قراية موقع، فمقدرناش نسجّل وصولك. فعّل إذن الموقع (GPS) وجرّب تاني.';
 
@@ -257,9 +263,14 @@ String newOfferRef(Object? n) => 'طلب جديد #${n ?? ''}';
 /// "من التاجر: مطعم الشام".
 String fromStoreLine(String name) => '$kFromStore: $name';
 
-/// "مسافة التوصيل: 5 كم".
-String deliveryDistanceLine(Object? km) =>
-    '$kDeliveryDistance: ${km ?? '-'} كم';
+/// "مسافة التوصيل: 5 كم"، أو "مسافة التوصيل: مش متاح" لو السيرفر مبعتش الرقم.
+///
+/// قبل كده كانت بتطبع "- كم" لما الرقم ييجي null، وده بيبان كأنه قيمة.
+String deliveryDistanceLine(Object? km) {
+  final v = km?.toString().trim() ?? '';
+  if (v.isEmpty || v == 'null') return '$kDeliveryDistance: $kNotAvailable';
+  return '$kDeliveryDistance: $v كم';
+}
 
 /// "إجمالي الطلب: 125 ج · كاش".
 String orderTotalLine(String amount, String method) =>
