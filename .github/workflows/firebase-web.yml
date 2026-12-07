@@ -1,4 +1,4 @@
-name: Deploy courier web preview to Firebase Hosting
+name: Deploy delivery web to Firebase Hosting
 # النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test مابيوصلش للـlive.
 # workflow_dispatch لسه بينشر يدوي لما نحتاج.
 on:
@@ -38,6 +38,7 @@ jobs:
         env:
           CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
         run: |
+          npx -y firebase-tools@latest hosting:sites:create "$SITE" --project menue-df707 --non-interactive || true
           if [ "$CHANNEL" = "live" ]; then
             npx -y firebase-tools@latest deploy --only hosting --project menue-df707 --non-interactive
           else
