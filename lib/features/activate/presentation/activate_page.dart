@@ -65,7 +65,11 @@ class _ActivateViewState extends State<_ActivateView> {
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(10),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                child: ConstrainedBox(
+                  // على سطح المكتب الحقل كان بيمدّ على عرض الشاشة كلها والليبل بيدخل
+                  // جوه القيمة، وخانات الكود بتطلع بره الشاشة. عرض أقصى ثابت بيحل الاتنين.
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Image.asset('assets/logo.png', height: 110),
                   const SizedBox(height: 16),
                   const Text(kActivateTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kInk)),
@@ -94,7 +98,8 @@ class _ActivateViewState extends State<_ActivateView> {
                     onPressed: st.busy ? null : () => _cubit.forgotCode(phone.text.trim()),
                     child: const Text(kForgotCodeBtn),
                   ),
-                ]),
+                  ]),
+                ),
               ),
             ),
           ),

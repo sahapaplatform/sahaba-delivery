@@ -52,10 +52,14 @@ class _OtpCodeState extends State<OtpCode> {
           return Stack(fit: StackFit.expand, children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 for (var i = 0; i < widget.length; i++) ...[
                   if (i > 0) SizedBox(width: 8 * widget.k),
-                  Expanded(
+                  // عرض ثابت لكل خانة بدل Expanded: على سطح المكتب العرض الكبير
+                  // كان بيمدّ الخانات لحد ما تطلع بره الشاشة.
+                  SizedBox(
+                    width: 46 * widget.k,
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
@@ -75,6 +79,12 @@ class _OtpCodeState extends State<OtpCode> {
                   ),
                 ],
               ],
+            ),
+            // اللمس في أي مكان بيركّز الحقل المخفي، حتى لو الحقل نفسه مالوش مساحة.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _focus.requestFocus(),
+              child: const SizedBox.expand(),
             ),
             // The real field sits invisible on top: taps focus it, paste and backspace just work.
             Opacity(
