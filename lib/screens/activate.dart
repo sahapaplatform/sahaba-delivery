@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
-import '../push.dart';
-import '../theme.dart';
+import '../core/network/api.dart';
+import '../core/network/api_error.dart';
+import '../core/push/push_service.dart';
+import '../core/theme/app_colors.dart';
 import 'home.dart';
-import 'otp_code.dart';
+import '../core/widgets/otp_code.dart';
 
 class ActivateScreen extends StatefulWidget {
   const ActivateScreen({super.key});

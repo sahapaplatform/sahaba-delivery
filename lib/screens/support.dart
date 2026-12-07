@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/utils/links.dart';
-import '../theme.dart';
+import '../core/theme/app_colors.dart';
 
 // Support screen (headset icon): talk to support, report an order problem, customer not answering / refused.
 // Pops with 'problem' or 'fail'; the home screen runs the same server flow as before.

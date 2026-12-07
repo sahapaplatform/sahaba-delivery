@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../api.dart';
-import '../theme.dart';
+import '../core/network/api.dart';
+import '../core/network/api_error.dart';
+import '../core/theme/app_colors.dart';
 import 'home.dart';
-import 'otp_code.dart';
+import '../core/widgets/otp_code.dart';
 
 Future<void> openMap(dynamic lat, dynamic lng) async {
   final la = num.tryParse('$lat'), ln = num.tryParse('$lng');

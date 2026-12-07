@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../core/network/api.dart';
 import '../core/utils/format.dart';
-import '../theme.dart';
+import '../core/theme/app_colors.dart';
 import 'home.dart' show money;
 
 Map<String, dynamic> _pay(Map<String, dynamic> o) {

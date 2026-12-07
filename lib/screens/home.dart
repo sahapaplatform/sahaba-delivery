@@ -4,10 +4,11 @@ import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, Tar
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
-import '../api.dart';
-import '../push.dart';
-import '../realtime.dart';
-import '../theme.dart';
+import '../core/network/api.dart';
+import '../core/network/api_error.dart';
+import '../core/push/push_service.dart';
+import '../core/realtime/realtime_feed.dart';
+import '../core/theme/app_colors.dart';
 import 'activate.dart';
 import 'history.dart';
 import 'order_panel.dart';
