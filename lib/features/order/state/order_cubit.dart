@@ -108,6 +108,18 @@ class OrderCubit extends Cubit<OrderState> {
     }
   }
 
+  /// المندوب بيقول «أنا عند المكان»: بنبعت موقعنا الحالي فورًا (بدل ما نستنى الدورة)
+  /// وبنعيد جلب الطلب عشان السيرفر يحدّد الوصول.
+  Future<void> refreshLocation() async {
+    if (state.busy) return;
+    emit(_copy(busy: true, clearMessage: true));
+    final ok = await sendLocation();
+    if (!isClosed) {
+      emit(_copy(busy: false, message: ok ? null : kLocationNeededForArrival, clearMessage: ok));
+    }
+    await onChanged?.call();
+  }
+
   /// تأكيد إرجاع الطلب للتاجر بكود الإرجاع.
   Future<bool> returnOrder(String code) async {
     if (state.busy) return false;

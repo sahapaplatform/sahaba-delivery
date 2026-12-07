@@ -10,6 +10,9 @@ class OrderCodeBox extends StatelessWidget {
   final String button;
   final bool enabled;
   final bool busy;
+
+  /// ليه الزرار مقفول. من غير السطر ده المندوب بيشوف زرار ميت ومش عارف السبب.
+  final String? reason;
   final bool fillMode;
   final double k;
   final VoidCallback onGo;
@@ -24,6 +27,7 @@ class OrderCodeBox extends StatelessWidget {
     required this.fillMode,
     this.enabled = true,
     this.busy = false,
+    this.reason,
   });
 
   @override
@@ -61,6 +65,17 @@ class OrderCodeBox extends StatelessWidget {
             ),
           ),
         ),
+        if (reason != null && !enabled) ...[
+          const SizedBox(height: 4),
+          Text(
+            reason!,
+            style: TextStyle(
+              fontSize: 11 * k,
+              fontWeight: FontWeight.w700,
+              color: kDanger,
+            ),
+          ),
+        ],
       ],
     );
     if (!fillMode) return col;
