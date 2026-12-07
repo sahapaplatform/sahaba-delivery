@@ -13,8 +13,7 @@ String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toStr
 String _day(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
 Map<String, dynamic> _pay(Map<String, dynamic> o) {
-  final d = o['courier_fee_details'];
-  final p = d is Map ? d['pay'] : null;
+  final p = o['courier_pay'];
   return p is Map ? Map<String, dynamic>.from(p) : <String, dynamic>{};
 }
 
