@@ -71,20 +71,36 @@ Future<void> shot(WidgetTester t, String name, Map<String, dynamic> o) async {
   await expectLater(find.byType(OrderPanel), matchesGoldenFile('goldens/$name.png'));
 }
 
-Future<void> loadArabic() async {
-  for (final name in ['NotoSansArabic-Regular.ttf', 'NotoSansArabic-Medium.ttf']) {
-    final f = File('/usr/share/fonts/truetype/noto/$name');
-    if (f.existsSync()) {
-      final bytes = f.readAsBytesSync();
-      final loader = FontLoader('Roboto')..addFont(Future.value(ByteData.view(bytes.buffer)));
-      await loader.load();
-      return;
-    }
+Future<void> loadFont(String family, String path) async {
+  final bytes = File(path).readAsBytesSync();
+  final loader = FontLoader(family)..addFont(Future.value(ByteData.view(bytes.buffer)));
+  await loader.load();
+}
+
+Future<void> loadFonts() async {
+  // خط عربي موجود في الريبو نفسه، فالجولدنز بتطلع نص حقيقي على أي runner.
+  await loadFont('Roboto', 'assets/fonts/NotoSansArabic-Regular.ttf');
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root != null) {
+    final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (icons.existsSync()) await loadFont('MaterialIcons', icons.path);
   }
 }
 
+Future<void> shotFill(WidgetTester t, String name, Map<String, dynamic> o) async {
+  SharedPreferences.setMockInitialValues({});
+  t.view.physicalSize = const Size(360, 720);
+  t.view.devicePixelRatio = 1.0;
+  await t.pumpWidget(MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(body: SizedBox(height: 640, child: OrderPanel(order: o, onChanged: () async {}))),
+  ));
+  await t.pump(const Duration(milliseconds: 300));
+  await expectLater(find.byType(OrderPanel), matchesGoldenFile('goldens/$name.png'));
+}
+
 void main() {
-  setUpAll(loadArabic);
+  setUpAll(loadFonts);
   testWidgets('cash non-partner at store', (t) async {
     await shot(t, 'cash_np_store', base(pay: payObj()));
   });
@@ -96,5 +112,13 @@ void main() {
   });
   testWidgets('cash partner at store', (t) async {
     await shot(t, 'cash_partner_store', base(partner: true, pay: payObj(), payStore: 0));
+  });
+  testWidgets('fill mode: cash non-partner at customer (fixed 640 height)', (t) async {
+    await shotFill(t, 'fill_cash_np_customer', base(pickedUp: true, atCustomer: true, pay: payObj()));
+  });
+  testWidgets('cash non-partner, store amount missing', (t) async {
+    final o = base(pay: payObj());
+    o['pay_store_amount'] = null;
+    await shot(t, 'cash_store_unknown', o);
   });
 }

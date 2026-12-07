@@ -89,11 +89,12 @@ class OrderPanelState extends State<OrderPanel> {
         }
         code.clear();
         if (purpose == 'pickup') {
-          final ps = money(r['pay_store']);
+          // بنخزّن الرقم الخام مش نص منسق: "100 ج" مش قابل للتحويل لرقم بعد كده.
+          final raw = r['pay_store'] == null ? null : '${num.tryParse('${r['pay_store']}') ?? ''}';
           final p = await SharedPreferences.getInstance();
-          await p.setString('pay_store_$id', ps);
-          if (mounted) setState(() => payStore = ps);
-          if (mounted && (num.tryParse('${r['pay_store']}') ?? 0) > 0) await _info('ادفع للتاجر $ps');
+          if (raw != null && raw.isNotEmpty) await p.setString('pay_store_$id', raw);
+          if (mounted) setState(() => payStore = raw);
+          if (mounted && (num.tryParse('$raw') ?? 0) > 0) await _info('ادفع للتاجر ${money(raw)}');
         } else {
           // الطلب خلص: المبلغ اللي كان هيتدفع للتاجر مالوش لازمة على الجهاز بعد كده
           await forgetPayStore(id);
@@ -305,10 +306,10 @@ class OrderPanelState extends State<OrderPanel> {
       final pk = num.tryParse('${km['pickup'] ?? 0}') ?? 0;
       final dk = num.tryParse('${km['delivery'] ?? 0}') ?? 0;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('أجرك', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        Text('مسافة الاستلام: ${plain(pk)} كم × ${plain(rates['per_km_pickup'])} ج/كم = ${money(parts['pickup_distance'])}', style: const TextStyle(fontSize: 13)),
+        Text(o['status'] == 'delivered' ? 'أجرك' : 'أجرك المتوقع', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        Text('مسافة الاستلام: ${plain(pk)} كم بسعر ${plain(rates['per_km_pickup'])} ج/كم = ${money(parts['pickup_distance'])}', style: const TextStyle(fontSize: 13)),
         Text('الاستلام: ${money(parts['pickup_fee'])}', style: const TextStyle(fontSize: 13)),
-        Text('مسافة التسليم: ${plain(dk)} كم × ${plain(rates['per_km_delivery'])} ج/كم = ${money(parts['delivery_distance'])}', style: const TextStyle(fontSize: 13)),
+        Text('مسافة التسليم: ${plain(dk)} كم بسعر ${plain(rates['per_km_delivery'])} ج/كم = ${money(parts['delivery_distance'])}', style: const TextStyle(fontSize: 13)),
         Text('التسليم: ${money(parts['delivery_fee'])}', style: const TextStyle(fontSize: 13)),
         Text('إجمالي أجرك: ${money(pay['total'])}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Colors.green.shade900)),
       ]);
@@ -351,7 +352,7 @@ class OrderPanelState extends State<OrderPanel> {
                       : (storeAmount > 0 ? 'ادفع للتاجر: ${money(rawStore)}' : 'متدفعش للتاجر'),
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: storeUnknown ? Colors.red.shade800 : kInk)),
               bg: storeUnknown ? Colors.red.shade50 : kBrandTint),
-          if (payBlock() != null) tile(payBlock()!, bg: Colors.green.shade50),
+          if (payBlock() != null) tile(payBlock()!, bg: Colors.green.shade50, flex: 2),
           tile(
               Row(children: [
                 Icon(o['status'] == 'ready' ? Icons.check_circle : Icons.hourglass_top, color: o['status'] == 'ready' ? Colors.green.shade800 : Colors.orange.shade800),
@@ -387,7 +388,7 @@ class OrderPanelState extends State<OrderPanel> {
                     : 'متحصّلش من العميل (مدفوع أونلاين)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               ]),
               bg: kBrandTint),
-          if (payBlock() != null) tile(payBlock()!, bg: Colors.green.shade50),
+          if (payBlock() != null) tile(payBlock()!, bg: Colors.green.shade50, flex: 2),
           rowTile([btn('موقع العميل', () => openMap(o['delivery_lat'], o['delivery_lng'])), btn('كلّم العميل', () => callPhone(o['customer_phone']))]),
           if (atCustomer) codeBox('كود التسليم', () => verify('delivery'), 'تم التسليم'),
         ]);
