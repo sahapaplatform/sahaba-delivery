@@ -3,14 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/utils/format.dart';
 import '../theme.dart';
 import 'home.dart' show money;
-
-const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-
-DateTime? _t(dynamic v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
-String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-String _day(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
 Map<String, dynamic> _pay(Map<String, dynamic> o) {
   final p = o['courier_pay'];
@@ -129,7 +124,7 @@ class _OrderHistoryState extends State<OrderHistory> {
 
   Widget _card(BuildContext context, Map<String, dynamic> o) {
     final (label, color) = _kind(o);
-    final at = _t(o['closed_at']);
+    final at = parseTime(o['closed_at']);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetails(o))),
@@ -141,7 +136,7 @@ class _OrderHistoryState extends State<OrderHistory> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${o['store_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
-              Text('#${o['order_number']}${at == null ? '' : ' · ${_day(at)} · ${_hm(at)}'}', style: const TextStyle(fontSize: 13, color: kMuted)),
+              Text('#${o['order_number']}${at == null ? '' : ' · ${dayMonth(at)} · ${hhmm(at)}'}', style: const TextStyle(fontSize: 13, color: kMuted)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -183,12 +178,12 @@ class OrderDetails extends StatelessWidget {
     final p = _pay(o);
     final parts = p['parts'] is Map ? Map<String, dynamic>.from(p['parts'] as Map) : <String, dynamic>{};
     num part(String k) => num.tryParse('${parts[k]}') ?? 0;
-    final at = _t(o['closed_at']);
+    final at = parseTime(o['closed_at']);
     final times = <(String, DateTime?)>[
-      ('قبلت الطلب', _t(o['courier_assigned_at'])),
-      ('وصلت للتاجر', _t(o['arrived_store_at'])),
-      ('استلمت الطلب', _t(o['pickup_verified_at'])),
-      ('وصلت للعميل', _t(o['arrived_customer_at'])),
+      ('قبلت الطلب', parseTime(o['courier_assigned_at'])),
+      ('وصلت للتاجر', parseTime(o['arrived_store_at'])),
+      ('استلمت الطلب', parseTime(o['pickup_verified_at'])),
+      ('وصلت للعميل', parseTime(o['arrived_customer_at'])),
       ('انتهى الطلب', at),
     ].where((e) => e.$2 != null).toList();
     return Scaffold(
@@ -198,7 +193,7 @@ class OrderDetails extends StatelessWidget {
           Text('${o['store_name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Row(children: [
-            Expanded(child: Text(at == null ? '' : _day(at), style: const TextStyle(fontSize: 14, color: kMuted))),
+            Expanded(child: Text(at == null ? '' : dayMonth(at), style: const TextStyle(fontSize: 14, color: kMuted))),
             Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color)),
           ]),
         ]),
@@ -213,7 +208,7 @@ class OrderDetails extends StatelessWidget {
         ], bg: kBrandTint),
         if (times.isNotEmpty) ...[
           const SizedBox(height: 8),
-          block([for (final e in times) line(e.$1, _hm(e.$2!))]),
+          block([for (final e in times) line(e.$1, hhmm(e.$2!))]),
         ],
         const SizedBox(height: 8),
         block([

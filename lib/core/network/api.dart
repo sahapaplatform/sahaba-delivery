@@ -1,0 +1,102 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../config/config.dart';
+import '../storage/secure_store.dart';
+import 'api_error.dart';
+
+/// نداءات الباك اند: التوكن، تجديده، وإعادة المحاولة مرة واحدة بعد 401.
+///
+/// الطبقة دي متعرفش أي شاشة. اللي بيحصل لما الجلسة تخلص بيتنادى من [onSignedOut]
+/// وmain هو اللي بيربطه بالرجوع لشاشة التفعيل (نفس قاعدة الأدمن).
+class Api {
+  static const base = apiBase;
+  static String? token;
+
+  /// بيتنادى لما الجلسة تخلص ومفيش تجديد. main بيربطه مرة واحدة.
+  static void Function()? onSignedOut;
+
+  static final http.Client _c = http.Client();
+
+  /// كل نداء بيتثبت على منطقة قاعدة البيانات (eu-west-1) بدل أقرب نقطة للمستخدم:
+  /// الدالة تبقى جانب قاعدة البيانات فزمن الاستعلام يبقى واحد لكل المستخدمين.
+  /// (query parameter عشان الـCORS.)
+  static Uri _u(String path) => Uri.parse('$base/$path').replace(queryParameters: {
+        ...Uri.splitQueryString(Uri.parse('$base/$path').query),
+        'forceFunctionRegion': functionRegion,
+      });
+
+  static Future<bool>? _refreshing;
+
+  static Future<bool> _refresh() =>
+      _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+
+  // التوكن بيعيش 7 أيام (COURIER_TTL في دالة api)؛ أول 401 بيجيبه من جديد ويعيد النداء.
+  // الـ90 يوم بتاعة كود التفعيل، مش التوكن.
+  static Future<bool> _doRefresh() async {
+    final t = token;
+    if (t == null) return false;
+    try {
+      final r = await _c
+          .post(_u('courier/refresh'), headers: {'authorization': 'Bearer $t'})
+          .timeout(httpTimeout);
+      if (r.statusCode != 200) return false;
+      final j = jsonDecode(r.body);
+      if (j is! Map || j['token'] is! String) return false;
+      await saveToken(j['token'] as String);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> saveToken(String t) async {
+    token = t;
+    // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
+    await SecureStore.deleteRtRefresh();
+    await SecureStore.writeToken(t);
+  }
+
+  /// خروج: الجلسة تتمسح من الجهاز، وبعدها [onSignedOut] هو اللي بينقل الشاشة.
+  static Future<void> forceLogout() async {
+    token = null;
+    await SecureStore.deleteToken();
+    // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج
+    await SecureStore.deleteRtRefresh();
+    onSignedOut?.call();
+  }
+
+  static Future<dynamic> call(String method, String path,
+      {Object? body, bool auth = true, bool retried = false}) async {
+    final uri = _u(path);
+    final b = body == null ? null : jsonEncode(body);
+    Future<http.Response> send() {
+      final h = <String, String>{'content-type': 'application/json'};
+      if (auth && token != null) h['authorization'] = 'Bearer $token';
+      return switch (method) {
+        'GET' => _c.get(uri, headers: h),
+        'POST' => _c.post(uri, headers: h, body: b),
+        'DELETE' => _c.delete(uri, headers: h, body: b),
+        _ => throw Exception('bad method'),
+      };
+    }
+
+    http.Response r;
+    try {
+      r = await send().timeout(httpTimeout);
+    } catch (_) {
+      if (method != 'GET') rethrow;
+      r = await send().timeout(httpTimeout);
+    }
+    if (r.statusCode == 401 && auth && token != null && !retried) {
+      if (await _refresh()) return call(method, path, body: body, auth: auth, retried: true);
+      await forceLogout();
+      throw ApiError('UNAUTHENTICATED');
+    }
+    final j = r.body.isEmpty ? {} : jsonDecode(r.body);
+    if (r.statusCode >= 400) throw ApiError(j is Map ? '${j['error'] ?? 'ERROR'}' : 'ERROR');
+    return j;
+  }
+}

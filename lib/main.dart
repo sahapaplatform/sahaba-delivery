@@ -2,14 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'api.dart';
-import 'secure_store.dart';
-import 'gate.dart';
-import 'push.dart';
+import 'app/navigation.dart';
+import 'app/theme.dart';
+import 'core/constants/app_strings.dart';
+import 'core/network/api.dart';
+import 'core/permissions/permission_gate.dart';
+import 'core/platform/viewport_stub.dart' if (dart.library.js_interop) 'core/platform/viewport_web.dart';
+import 'core/push/push_service.dart';
+import 'core/storage/secure_store.dart';
 import 'screens/activate.dart';
 import 'screens/home.dart';
-import 'theme.dart';
-import 'viewport_stub.dart' if (dart.library.js_interop) 'viewport_web.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,8 +19,10 @@ Future<void> main() async {
   FlutterError.onError = (d) => debugPrint('flutter error: ${d.exceptionAsString()}');
   await SecureStore.migrateFromPrefs();
   Api.token = await SecureStore.readToken();
+  // الجلسة لما تخلص: main هو اللي بيربط الرجوع لشاشة التفعيل، مش طبقة الاتصال.
+  Api.onSignedOut = goToActivateWithNotice;
   runApp(const CourierApp());
-  // The first frame must not wait for Firebase.
+  // أول فريم مش بيستنى فايربيز.
   unawaited(() async {
     try {
       await setupPush();
@@ -35,7 +39,7 @@ class CourierApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
-      title: 'مندوب سحابة',
+      title: kAppName,
       locale: const Locale('ar'),
       builder: (ctx, child) => Directionality(textDirection: TextDirection.rtl, child: PermissionGate(child: child!)),
       theme: buildAppTheme(),

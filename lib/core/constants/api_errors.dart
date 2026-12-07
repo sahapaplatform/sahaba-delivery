@@ -1,0 +1,13 @@
+/// كود الخطأ اللي بيرجعه الباك اند -> رسالة عربي يفهمها المندوب ويعرف يعمل إيه.
+const apiErrorsAr = {
+  'INVALID_CODE': 'الكود غلط',
+  'INVALID_REQUEST': 'الطلب ده مش متاح دلوقتي',
+  'INVALID_STATUS_TRANSITION': 'حالة الطلب اتغيرت، حدّث الشاشة',
+  'FINISH_ORDER_FIRST': 'خلّص طلبك الحالي الأول',
+  'NOT_ARRIVED': 'لازم تكون وصلت الأول',
+  'NOT_ASSIGNED': 'الطلب اتشال منك، مش هتقدر تسجّل وصول',
+  'ADDRESS_LOCKED': 'العنوان مقفول',
+  'TOO_MANY_ATTEMPTS': 'محاولات كتير، كلّم الدعم',
+  'RATE_LIMITED': 'استنى شوية وجرّب تاني',
+  'UNAUTHENTICATED': 'الجلسة انتهت',
+};

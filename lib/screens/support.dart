@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/utils/links.dart';
 import '../theme.dart';
 
 // Support screen (headset icon): talk to support, report an order problem, customer not answering / refused.
@@ -19,7 +20,7 @@ class SupportScreen extends StatelessWidget {
   Future<void> openWhatsapp(BuildContext context) async {
     var ok = false;
     try {
-      ok = await launchUrl(Uri.parse('https://wa.me/$whatsapp'),
+      ok = await launchUrl(Uri.parse(whatsappUrl(whatsapp)),
           mode: LaunchMode.externalApplication, webOnlyWindowName: kIsWeb ? '_self' : null);
     } catch (_) {}
     if (!ok && context.mounted) {
