@@ -26,8 +26,19 @@ Future<Position?> currentPosition() async {
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
-    return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+    try {
+      return await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+    } catch (_) {
+      // دقة عالية جوه مبنى أو تحت سقف كتير بتفشل. بنجرب دقة متوسطة، وبعدها آخر موقع معروف،
+      // عشان المندوب مايتقفلش عليه الطلبات بسبب قراية GPS واحدة فشلت.
+      try {
+        return await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 20)));
+      } catch (_) {
+        return await Geolocator.getLastKnownPosition();
+      }
+    }
   } catch (_) {
     return null;
   }
@@ -76,6 +87,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Map<String, dynamic>? me;
   String? error;
+  // متاح على السيرفر بس الموقع مش شغال: بنفضل متاح ونحذّر بدل ما نصفّر الحالة.
+  bool locWarn = false;
   Timer? poll, locTimer, tick;
   StreamSubscription? sub;
   RealtimeFeed? rt;
@@ -220,7 +233,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (locTimer == null || locEvery != secs) {
       locTimer?.cancel();
       locEvery = secs;
-      locTimer = Timer.periodic(Duration(seconds: secs), (_) => sendLocation());
+      locTimer = Timer.periodic(Duration(seconds: secs), (_) async {
+        final ok = await sendLocation();
+        if (mounted && locWarn && ok) setState(() => locWarn = false);
+      });
       if (hasOrder) sendLocation();
     }
   }
@@ -230,16 +246,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> toggle(bool v) async {
     setState(() => busy = true);
     try {
+      // الحالة بتتكتب على السيرفر الأول: السويتش لازم يفضل زي ما المندوب ظبطه بعد أى تحديث،
+      // والموقع مش شرط لكتابة الحالة. التوزيع لوحده هو اللي بيشترط موقع حديث.
+      await Api.call('POST', 'courier/available', body: {'available': v});
       if (v) {
-        // من غير موقع حديث مفيش عروض هتوصل أصلًا: التوزيع بيشترط آخر موقع أحدث من ١٠ دقايق.
-        // بدل ما يبقى «متاح» ومستني على الفاضي، بنقول للمندوب إن الموقع هو المشكلة.
         final ok = await sendLocation();
         if (!ok) {
-          toast('محتاج الموقع شغال عشان يوصلك طلبات. فعّل إذن الموقع وحاول تاني.');
-          return;
+          if (mounted) setState(() => locWarn = true);
+          toast('سجلناك متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.');
+        } else if (mounted) {
+          setState(() => locWarn = false);
         }
+      } else if (mounted) {
+        setState(() => locWarn = false);
       }
-      await Api.call('POST', 'courier/available', body: {'available': v});
       await load();
     } catch (e) {
       toast(errText(e));
@@ -355,6 +375,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget locationBanner() => Container(
+        width: double.infinity,
+        color: const Color(0xFFFFF4E5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          const Icon(Icons.location_off, size: 18, color: Color(0xFFB26A00)),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('انت متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8A5200), fontWeight: FontWeight.w700)),
+          ),
+          TextButton(onPressed: busy ? null : () => toggle(true), child: const Text('حاول تاني', style: TextStyle(fontSize: 12))),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final m = me;
@@ -394,7 +429,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       body: m == null
           ? Center(child: error != null ? Text(error!) : const CircularProgressIndicator())
-          : (tab == 0 && m['order'] != null && m['offer'] == null)
+          : Column(children: [
+              if (tab == 0 && m['courier']?['is_available'] == true && (locWarn || m['courier']?['location_ok'] == false)) locationBanner(),
+              Expanded(child: (tab == 0 && m['order'] != null && m['offer'] == null)
               // A current order fills the screen: no list, no scrolling.
               ? Padding(
                   padding: const EdgeInsets.all(10),
@@ -409,7 +446,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
                 ...switch (tab) { 0 => homeTab(m), 1 => walletTab(m), _ => accountTab(m) },
               ]),
-            ),
+            )),
+          ]),
     );
   }
 
