@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/utils/links.dart';
+import '../../../core/location/location_service.dart';
 import '../domain/order_repo.dart';
 import '../state/order_cubit.dart';
 import 'code_box.dart';
@@ -22,11 +23,15 @@ class OrderPanel extends StatefulWidget {
   /// بيتحقن fake في الاختبارات.
   final OrderRepo? repo;
 
+  /// تسجيل الموقع — بيتحقن fake في الاختبارات.
+  final Future<LocationSend> Function()? sendLocationFn;
+
   const OrderPanel({
     super.key,
     required this.order,
     required this.onChanged,
     this.repo,
+    this.sendLocationFn,
   });
 
   @override
@@ -39,6 +44,7 @@ class OrderPanelState extends State<OrderPanel> {
     order: widget.order,
     repo: widget.repo,
     onChanged: widget.onChanged,
+    sendLocationFn: widget.sendLocationFn,
   );
 
   @override
@@ -387,7 +393,11 @@ class OrderPanelState extends State<OrderPanel> {
           // صناديق الكود بتتعرض دايمًا: قبل كده كانت بتختفي لو السيرفر لسه مسجّلش
           // وصول المتجر، فالمندوب مكانش بيلاقي زرار استلام أصلاً ومش عارف السبب.
           if (!atStore)
-            tile(_arrivalHint(kArrivalStoreHint, st.busy, _cubit.refreshLocation), bg: kWarnBg, flex: 2),
+            tile(
+              _arrivalHint(kArrivalStoreHint, st.busy, _cubit.refreshLocation),
+              bg: kWarnBg,
+              flex: 2,
+            ),
           OrderCodeBox(
             controller: code,
             hint: kPickupCode,
@@ -489,7 +499,15 @@ class OrderPanelState extends State<OrderPanel> {
             btn(kCallCustomer, () => openDialer(o['customer_phone'])),
           ]),
           if (!atCustomer)
-            tile(_arrivalHint(kArrivalCustomerHint, st.busy, _cubit.refreshLocation), bg: kWarnBg, flex: 2),
+            tile(
+              _arrivalHint(
+                kArrivalCustomerHint,
+                st.busy,
+                _cubit.refreshLocation,
+              ),
+              bg: kWarnBg,
+              flex: 2,
+            ),
           OrderCodeBox(
             controller: code,
             hint: kDeliveryCode,
@@ -583,36 +601,43 @@ class OrderPanelState extends State<OrderPanel> {
   /// سطر «لسه مسجلناش وصولك» + زرار تحديث الموقع. الزرار في سطر لوحده عشان
   /// النص العربي ميتزنقش في عمود ضيق ويتقطع.
   Widget _arrivalHint(String text, bool busy, VoidCallback onRefresh) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.location_off, size: 18, color: kWarnIcon),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  text,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: kWarnText,
-                  ),
-                ),
+          const Icon(Icons.location_off, size: 18, color: kWarnIcon),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: kWarnText,
               ),
-            ],
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              onPressed: busy ? null : onRefresh,
-              child: const Text(kRefreshLocation, style: TextStyle(fontSize: 13)),
             ),
           ),
         ],
-      );
+      ),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
+          // الزرار مايسكتش: لو الكيوبت مشغول في دورة موقع شغالة بنقول للمندوب
+          // إننا بنبعت دلوقتي، بدل ما الضغطة تتبخر.
+          onPressed: () {
+            if (!busy) return onRefresh();
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text(kSendingLocationNow)));
+          },
+          child: const Text(kRefreshLocation, style: TextStyle(fontSize: 13)),
+        ),
+      ),
+    ],
+  );
 }
