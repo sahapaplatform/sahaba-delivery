@@ -1,0 +1,21 @@
+{
+  "hosting": {
+    "public": "old-site",
+    "ignore": [
+      "firebase.old-site.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
+      }
+    ]
+  }
+}
