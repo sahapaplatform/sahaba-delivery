@@ -1,0 +1,246 @@
+/// نصوص التطبيق في مكان واحد. كل فيتشر ليه قسم، والنقل بيتم قسم قسم
+/// (نفس تنظيم app_strings في الأدمن). النصوص اللي بتعتمد على داتا من السيرفر
+/// بتتبني بدوال هنا، مش بتتكتب جوه الشاشة.
+library;
+
+// ===== app =====
+const kAppName = 'مندوب سحابة';
+const kSessionEnded = 'الجلسة انتهت، فعّل الحساب تاني';
+
+// ===== أخطاء الاتصال =====
+const kUnknownError = 'حصلت مشكلة، جرّب تاني';
+const kNoConnection = 'مفيش اتصال بالإنترنت';
+
+// ===== عام =====
+const kOk = 'تمام';
+const kCancel = 'لأ';
+const kRetry = 'حاول تاني';
+const kConnecting = 'بيحاول يتصل…';
+const kLoadingFailed = 'مقدرناش نحمّل البيانات';
+
+// ===== التفعيل =====
+const kActivateTitle = 'تفعيل حساب المندوب';
+const kActivateSubtitle = 'اكتب رقم تليفونك والكود اللي الدعم إدّاهولك';
+const kPhoneLabel = 'رقم التليفون';
+const kActivateBtn = 'تفعيل';
+const kForgotCodeBtn = 'نسيت الكود؟ ابعتلي كود جديد على الإيميل';
+const kPhoneFirst = 'اكتب رقم تليفونك الأول';
+const kCodeSentToEmail =
+    'لو الرقم مسجّل وعليه إيميل، هيوصلك كود جديد على الإيميل';
+const kTooManyTries = 'محاولات كتير، جرّب بعد شوية';
+const kPhoneOrCodeWrong = 'رقم التليفون أو الكود غلط';
+
+// ===== الدعم =====
+const kSupportTitle = 'الدعم';
+const kTalkToSupport = 'كلّم الدعم';
+const kSupportWhatsapp = 'واتساب مع الدعم';
+const kSupportNumberMissing = 'رقم الدعم مش متسجّل';
+const kOrderProblem = 'مشكلة في الطلب';
+const kOrderProblemSub = 'الدعم يتبلّغ ويتصرف';
+const kNoCurrentOrder = 'مفيش طلب حالي';
+const kCustomerNoAnswer = 'العميل مبيردش / رفض الاستلام';
+const kWaitingSupportApproval = 'مستني موافقة الدعم';
+const kSendFailToSupport = 'تبعت طلب فشل للدعم';
+const kAfterPickupOnly = 'بعد ما تستلم الطلب من التاجر';
+const kWhatsappNotOpened = 'واتساب مفتحش';
+const kSupportNumberIs = 'كلّم الدعم على الرقم';
+
+/// مرجع الطلب في النص: "طلب #4242".
+String orderRef(Object? number) => 'طلب #${number ?? ''}';
+
+// ===== سجل الطلبات =====
+const kHistoryFailed = 'مقدرناش نحمّل الطلبات';
+const kHistoryEmpty = 'مفيش طلبات سابقة';
+const kHistoryDelivered = 'تم التوصيل';
+const kHistoryFailedAfterPickup = 'فشل وارتجع';
+const kHistoryFailedBeforePickup = 'فشل قبل الاستلام';
+const kHistoryCancelled = 'اتلغى';
+const kHistoryClosed = 'اتقفل';
+const kHistoryPay = 'أجرك';
+const kHistoryPickupFee = 'رسوم الاستلام';
+const kHistoryPickupDistance = 'مسافة الاستلام';
+const kHistoryDeliveryFee = 'رسوم التوصيل';
+const kHistoryDeliveryDistance = 'مسافة التوصيل';
+const kHistoryReturnDistance = 'مسافة الإرجاع';
+const kHistoryAcceptedAt = 'قبلت الطلب';
+const kHistoryArrivedStoreAt = 'وصلت للتاجر';
+const kHistoryPickedUpAt = 'استلمت الطلب';
+const kHistoryArrivedCustomerAt = 'وصلت للعميل';
+const kHistoryClosedAt = 'انتهى الطلب';
+const kHistoryOrderNumber = 'رقم الطلب';
+const kHistoryPayment = 'الدفع';
+const kPaymentCash = 'كاش';
+const kPaymentPaid = 'مدفوع';
+
+/// عنوان تفاصيل الطلب: "طلب رقم 4242".
+String orderNumberRef(Object? number) => 'طلب رقم ${number ?? ''}';
+
+// ===== الطلب =====
+const kCodeLocked = 'الكود اتقفل، كلّم الدعم';
+const kTooManyTriesSupport = 'محاولات كتير، كلّم الدعم';
+const kCodeWrong = 'الكود غلط';
+const kReturnDone = 'تم الإرجاع. فلوس الطلب اتسجلت';
+const kFailQuestion = 'العميل مبيردش أو رفض الاستلام؟';
+const kFailBody = 'هتبعت طلب فشل للدعم. الطلب مش بيتقفل غير لما الدعم يوافق.';
+const kFailYes = 'أيوه، ابعت للدعم';
+const kFailSent = 'الطلب اتبعت للدعم. استنى الموافقة.';
+const kProblemTitle = 'إبلاغ الدعم بمشكلة';
+const kProblemHint = 'اكتب المشكلة (مقفول، مش جاهز...)';
+const kProblemCancel = 'إلغاء';
+const kProblemSend = 'إبلاغ الدعم';
+const kProblemSent = 'الدعم اتبلّغ';
+const kItemsReview = 'تفاصيل الطلب (راجعها مع التاجر)';
+const kItemsTitle = 'تفاصيل الطلب';
+const kReturnCode = 'كود الإرجاع';
+const kReturnConfirmBtn = 'تأكيد الإرجاع';
+const kGoToStore = 'روح للتاجر';
+const kCallStore = 'كلّم التاجر';
+const kNoPayStore = 'متدفعش للتاجر';
+const kStoreAmountUnknown = 'مش قادر أحدد مبلغ التاجر — كلّم الدعم';
+const kOrderReady = 'الطلب جاهز، اطلع استلمه';
+const kOrderPreparing = 'التاجر لسه بيجهّز الطلب';
+const kStoreLocation = 'موقع التاجر';
+const kPickupCode = 'كود الاستلام';
+const kPickedUpBtn = 'استلمت الطلب';
+const kNothingToCollect = 'متحصّلش من العميل (مدفوع أونلاين)';
+const kCustomerLocation = 'موقع العميل';
+const kCallCustomer = 'كلّم العميل';
+const kDeliveryCode = 'كود التسليم';
+const kDeliveredBtn = 'تم التسليم';
+const kFailPending = 'مستني موافقة الدعم على الفشل';
+const kFailRejected = 'الدعم رفض الفشل. كمّل التوصيل';
+const kOrderFailed = 'الطلب فشل. رجّعه للتاجر';
+const kFailedOrder = 'طلب فاشل';
+const kStepPickup = 'استلام';
+const kStepDelivery = 'توصيل';
+const kYourPay = 'أجرك';
+const kPayPickup = 'الاستلام';
+const kPayPickupDistance = 'مسافة الاستلام';
+const kPayDeliveryDistance = 'مسافة التسليم';
+const kPayDelivery = 'التسليم';
+const kYourExpectedPay = 'أجرك المتوقع';
+
+/// "الكود غلط (باقي ٣ محاولات)".
+String codeWrongLeft(Object? left) => 'الكود غلط (باقي ${left ?? ''} محاولات)';
+
+/// "ادفع للتاجر ١٠٠ ج".
+String payStoreInfo(String amount) => 'ادفع للتاجر $amount';
+
+/// "تم التسليم. أجرك: ٤٧ ج".
+String deliveredInfo(String fee) => 'تم التسليم. أجرك: $fee';
+
+/// "+٢ أصناف تانية (اضغط)".
+String moreItems(int n) => '+$n أصناف تانية (اضغط)';
+
+/// "استلم من التاجر: مطعم الشام".
+String pickFromStore(String name) => 'استلم من التاجر: $name';
+
+/// "ادفع للتاجر: ١٠٠ ج".
+String payStoreAmount(String amount) => 'ادفع للتاجر: $amount';
+
+/// "وصّل لـ: أحمد".
+String deliverTo(String name) => 'وصّل لـ: $name';
+
+/// "دفعت للتاجر: ١٠٠ ج".
+String paidToStore(String amount) => 'دفعت للتاجر: $amount';
+
+/// "حصّل من العميل: ١٢٥ ج".
+String collectCash(String amount) => 'حصّل من العميل: $amount';
+
+/// "التاجر: مطعم الشام".
+String storeNameLine(String name) => 'التاجر: $name';
+
+/// "التاجر رجّعلك ٤٠ ج من ١٠٠ ج".
+String storeRefunded(String back, String paid) =>
+    'التاجر رجّعلك $back من $paid';
+
+/// "خد فلوسك من التاجر: ١٠٠ ج".
+String takeMoneyFromStore(String amount) => 'خد فلوسك من التاجر: $amount';
+
+/// سطر مسافة بسعرها: "مسافة الاستلام: ٢ كم بسعر ٢ ج/كم = ٤ ج".
+String payDistanceLine(String label, String km, String rate, String amount) =>
+    '$label: $km كم بسعر $rate ج/كم = $amount';
+
+/// "الاستلام: ٥ ج" / "التسليم: ٢٨ ج".
+String payLine(String label, String amount) => '$label: $amount';
+
+/// "إجمالي أجرك: ٤٧ ج".
+String payTotalLine(String amount) => 'إجمالي أجرك: $amount';
+
+/// أجزاء عنوان العميل.
+String landmarkLine(String v) => 'علامة: $v';
+String buildingLine(String v) => 'عمارة $v';
+String floorLine(String v) => 'دور $v';
+String apartmentLine(String v) => 'شقة $v';
+String notesLine(String v) => 'ملاحظات: $v';
+
+// ===== الرئيسية والشل =====
+const kTabHome = 'الرئيسية';
+const kTabWallet = 'المحفظة';
+const kTabAccount = 'حسابي';
+const kHeadOffer = 'عرض طلب';
+const kHeadWallet = 'حسابك مع سحابة';
+const kHeadHistory = 'طلباتك السابقة';
+const kHeadAccount = 'حسابي';
+const kNoOrdersNow = 'مفيش طلبات دلوقتي';
+const kAvailable = 'متاح';
+const kNotAvailable = 'مش متاح';
+const kCannotChangeStateWithOrder = 'مينفعش تغيّر حالتك وانت معاك طلب';
+const kLocationBanner =
+    'انت متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
+const kAvailableNoLocation =
+    'سجلناك متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
+const kSupportTooltip = 'الدعم';
+const kLogout = 'تسجيل الخروج';
+const kLogoutQuestion = 'تسجيل الخروج؟';
+const kLogoutYes = 'خروج';
+
+/// "رقم المندوب: #12".
+String courierNumberLine(Object? n) => 'رقم المندوب: #${n ?? ''}';
+
+// ===== عرض الطلب =====
+const kAccept = 'قبول';
+const kDecline = 'رفض';
+const kFromStore = 'من التاجر';
+const kDeliveryDistance = 'مسافة التوصيل';
+const kOrderTotal = 'إجمالي الطلب';
+
+/// "طلب جديد #4242".
+String newOfferRef(Object? n) => 'طلب جديد #${n ?? ''}';
+
+/// "من التاجر: مطعم الشام".
+String fromStoreLine(String name) => '$kFromStore: $name';
+
+/// "مسافة التوصيل: 5 كم".
+String deliveryDistanceLine(Object? km) =>
+    '$kDeliveryDistance: ${km ?? '-'} كم';
+
+/// "إجمالي الطلب: 125 ج · كاش".
+String orderTotalLine(String amount, String method) =>
+    '$kOrderTotal: $amount · $method';
+
+// ===== المحفظة =====
+const kWalletOrderMoney = 'فلوس الطلب';
+const kWalletSahabaFee = 'رسوم سحابة';
+const kWalletYourPay = 'أجرك';
+const kWalletSettled = 'متصفّي';
+
+/// "معاك لسحابة 20 ج" / "سحابة مدينة لك 20 ج".
+String walletYouOwe(String amount) => 'معاك لسحابة $amount';
+String walletOwesYou(String amount) => 'سحابة مدينة لك $amount';
+
+/// "الصافي: ...".
+String walletNet(String line) => 'الصافي: $line';
+
+/// "مكونات أجر آخر 5 طلبات" (ومفرد لو طلب واحد).
+String payPartsTitle(Object? n) {
+  final x = int.tryParse('${n ?? ''}');
+  if (x == 1) return 'مكونات أجر آخر طلب';
+  return 'مكونات أجر آخر ${n ?? ''} طلبات';
+}
+
+const kPayPartsTotal = 'الإجمالي';
+
+// ===== خدمة الموقع في الخلفية (أندرويد) =====
+const kKeepAliveWithOrder = 'في طلب شغال، الموقع شغال';
+const kKeepAliveAvailable = 'متاح لاستلام الطلبات';

@@ -1,0 +1,301 @@
+import 'dart:async';
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../../../core/constants/app_strings.dart';
+import '../../../core/location/location_service.dart';
+import '../../../core/network/api.dart';
+import '../../../core/network/api_error.dart';
+import '../../../core/push/push_service.dart';
+import '../../../core/realtime/realtime_feed.dart';
+import '../../../core/storage/pay_store.dart';
+import '../domain/courier_repo.dart';
+
+/// حالة الرئيسية: رد السيرفر، العلم اللي بيتعاد رسمه كل ثانية (العداد)، والتحذيرات.
+class HomeState extends Equatable {
+  const HomeState({
+    this.me,
+    this.loading = false,
+    this.error,
+    this.locWarn = false,
+    this.busy = false,
+    this.skew = Duration.zero,
+    this.tick = 0,
+    this.toast,
+  });
+
+  /// رد courier/me كامل.
+  final Map<String, dynamic>? me;
+  final bool loading;
+  final String? error;
+
+  /// متاح على السيرفر بس الموقع مش شغال: بنفضل متاح ونحذّر بدل ما نصفّر الحالة.
+  final bool locWarn;
+  final bool busy;
+
+  /// فرق ساعة السيرفر عن ساعة الموبايل (عداد العرض بيتحسب بيه).
+  final Duration skew;
+
+  /// بيتزوّد كل ثانية والعرض مفتوح، عشان العداد يترسم من جديد.
+  final int tick;
+
+  /// رسالة تتعرض مرة واحدة (SnackBar) وبعدين تتنضف.
+  final String? toast;
+
+  Map<String, dynamic>? get order => me?['order'] is Map ? Map<String, dynamic>.from(me!['order'] as Map) : null;
+  Map<String, dynamic>? get offer => me?['offer'] is Map ? Map<String, dynamic>.from(me!['offer'] as Map) : null;
+  bool get available => me?['courier']?['is_available'] == true;
+
+  /// ساعة السيرفر دلوقتي.
+  DateTime get serverNow => DateTime.now().add(skew);
+
+  HomeState copy({
+    Map<String, dynamic>? me,
+    bool? loading,
+    String? error,
+    bool clearError = false,
+    bool? locWarn,
+    bool? busy,
+    Duration? skew,
+    int? tick,
+    String? toast,
+    bool clearToast = false,
+  }) =>
+      HomeState(
+        me: me ?? this.me,
+        loading: loading ?? this.loading,
+        error: clearError ? null : (error ?? this.error),
+        locWarn: locWarn ?? this.locWarn,
+        busy: busy ?? this.busy,
+        skew: skew ?? this.skew,
+        tick: tick ?? this.tick,
+        toast: clearToast ? null : (toast ?? this.toast),
+      );
+
+  @override
+  List<Object?> get props => [me, loading, error, locWarn, busy, skew, tick, toast];
+}
+
+/// كل منطق الرئيسية: المتابعة، العرض، الحالة، والموقع.
+/// الويدجت بترسم [HomeState] بس، ومفيش أي نداء سيرفر جوه ويدجت.
+class HomeCubit extends Cubit<HomeState> {
+  final CourierRepo _repo;
+  final DateTime _startedAt = DateTime.now();
+
+  Timer? _poll;
+  Timer? _locTimer;
+  Timer? _tick;
+  StreamSubscription? _offerSub;
+  StreamSubscription<Position>? _keepAlive;
+  RealtimeFeed? _rt;
+
+  int _locEvery = 0;
+  String _keepKey = '';
+
+  /// العرض اللي المنبه شغال عليه (expiry ms) — عشان مايرنّش مرتين على نفس العرض.
+  int? _ringingFor;
+
+  HomeCubit({CourierRepo? repo, Map<String, dynamic>? preview})
+      : _repo = repo ?? const ApiCourierRepo(),
+        super(HomeState(me: preview)) {
+    if (preview == null) start();
+  }
+
+  void start() {
+    // العروض بتوصل بالـpush على أندرويد، والويب بيسأل بسرعة.
+    _offerSub = offerEvents.stream.listen((_) => load());
+    // تحديث لحظى من السيرفر: عروضى وطلباتى بس (RLS على order_events).
+    // لو فشل أى جزء منه، السؤال البطيء شغال زى ما هو.
+    _rt = RealtimeFeed(
+      path: 'courier/realtime',
+      token: () => Api.token,
+      prefKey: 'rt_refresh',
+      onChange: load,
+    );
+    _rt!.start();
+    load();
+    startPolling();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (isClosed || state.offer == null) return;
+      emit(state.copy(tick: state.tick + 1));
+    });
+  }
+
+  void startPolling() {
+    _poll?.cancel();
+    // أندرويد: العرض/الحالة بيوصلوا لحظتها من الـFCM، فالدورة دى أمان بس كل دقيقة.
+    // الويب: مفيش push، فبيفضل ٤ ثوانى.
+    // أول ٣٠ ثانية بنجرّب كل ٣ ثوانى: لو أول نداء فشل، المندوب مايقعدش يستنى دقيقة وهو شايف شاشة فاضية.
+    void schedule() {
+      final first = DateTime.now().difference(_startedAt) < const Duration(seconds: 30);
+      final secs = first ? 3 : (kIsWeb ? 4 : 60);
+      _poll = Timer(Duration(seconds: secs), () {
+        load();
+        if (!isClosed) schedule();
+      });
+    }
+
+    schedule();
+  }
+
+  /// التطبيق رجع للمقدمة.
+  void onResumed() {
+    _rt?.wake();
+    load();
+    startPolling();
+  }
+
+  /// التطبيق راح للخلفية: العروض بتوصل بالـpush، فمفيش داعي نسأل.
+  void onPaused() => _poll?.cancel();
+
+  Future<void> load() async {
+    if (state.loading) return;
+    emit(state.copy(loading: true));
+    try {
+      final j = await _repo.me();
+      final st = DateTime.tryParse('${j['server_time']}');
+      final skew = st != null ? st.difference(DateTime.now()) : state.skew;
+      if (isClosed) return;
+      emit(state.copy(me: j, loading: false, clearError: true, skew: skew));
+      // pay_store_<id> ليه لازمة بس وهو معاه الطلب. أول ما الطلب يختفى من courier/me
+      // (اتسلّم أو اتلغى أو رجع) بنمسح المبلغ المحفوظ من الجهاز.
+      await prunePayStore((j['order'] as Map?)?['id']?.toString());
+      if (isClosed) return;
+      syncLocationTimer();
+      syncAlarm();
+    } catch (e) {
+      if (isClosed) return;
+      emit(state.copy(loading: false, error: errText(e)));
+    }
+  }
+
+  /// شبكة أمان في المقدمة: لو فيه عرض مفتوح ومفيش منبه شغال عليه (الـpush ماجاش)
+  /// نرنّ دلوقتي. ولو مفيش عرض، نتأكد إن المنبه ساكت.
+  void syncAlarm() {
+    final offer = state.offer;
+    if (offer == null) {
+      if (_ringingFor != null) {
+        _ringingFor = null;
+        stopOfferAlarm();
+      }
+      return;
+    }
+    final exp = DateTime.parse('${offer['offer_expires_at']}').millisecondsSinceEpoch;
+    if (_ringingFor != exp) {
+      _ringingFor = exp;
+      ringOffer({
+        'expires_ms': '${exp - state.skew.inMilliseconds}',
+        'order_id': offer['id'],
+        'title': newOfferRef(offer['order_number']),
+        'body': orderTotalLine('${offer['total']} ج', ''),
+      });
+    }
+  }
+
+  /// وهو معاه طلب: الموقع كل courier.location_seconds (إعداد الأدمن، موفّر للبطارية).
+  /// غير كده وهو متاح: كل ٥ دقايق، عشان التوزيع يعرف هو فين تقريبًا.
+  void syncLocationTimer() {
+    final hasOrder = state.order != null;
+    final on = hasOrder || state.available;
+    final secs = (int.tryParse('${state.me?['location_seconds']}') ?? 45).clamp(15, 300);
+    syncKeepAlive(on, hasOrder, secs);
+    final every = hasOrder ? secs : 300;
+    if (!on) {
+      _locTimer?.cancel();
+      _locTimer = null;
+      _locEvery = 0;
+      return;
+    }
+    if (_locTimer != null && _locEvery == every) return;
+    _locTimer?.cancel();
+    _locEvery = every;
+    _locTimer = Timer.periodic(Duration(seconds: every), (_) async {
+      final ok = await sendLocation();
+      if (!isClosed && state.locWarn && ok) emit(state.copy(locWarn: false));
+    });
+    if (hasOrder) sendLocation();
+  }
+
+  /// أندرويد: ستريم موقع في خدمة أمامية بيخلّي التطبيق (والتسجيل) شغال والشاشة مقفولة.
+  void syncKeepAlive(bool on, bool hasOrder, int secs) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final key = on ? '$hasOrder' : '';
+    if (key == _keepKey) return;
+    _keepKey = key;
+    _keepAlive?.cancel();
+    _keepAlive = null;
+    if (!on) return;
+    _keepAlive = Geolocator.getPositionStream(
+      locationSettings: AndroidSettings(
+        accuracy: LocationAccuracy.medium,
+        intervalDuration: Duration(seconds: secs),
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: kAppName,
+          notificationText: hasOrder ? kKeepAliveWithOrder : kKeepAliveAvailable,
+          enableWakeLock: true,
+          setOngoing: true,
+        ),
+      ),
+    ).listen((_) {}, onError: (_) {});
+  }
+
+  /// تشغيل/إيقاف الاستلام.
+  Future<void> toggleAvailable(bool v) async {
+    if (state.busy) return;
+    emit(state.copy(busy: true));
+    try {
+      // الحالة بتتكتب على السيرفر الأول: السويتش لازم يفضل زي ما المندوب ظبطه بعد أى تحديث،
+      // والموقع مش شرط لكتابة الحالة. التوزيع لوحده هو اللي بيشترط موقع حديث.
+      await _repo.setAvailable(v);
+      if (v) {
+        final ok = await sendLocation();
+        if (isClosed) return;
+        emit(state.copy(locWarn: !ok, toast: ok ? null : kAvailableNoLocation, clearToast: ok));
+      } else if (!isClosed) {
+        emit(state.copy(locWarn: false));
+      }
+      await load();
+    } catch (e) {
+      if (!isClosed) emit(state.copy(toast: errText(e)));
+    } finally {
+      if (!isClosed) emit(state.copy(busy: false));
+    }
+  }
+
+  /// قبول أو رفض العرض المفتوح.
+  Future<void> offerAction(String action) async {
+    final offer = state.offer;
+    if (offer == null) return;
+    emit(state.copy(busy: true));
+    try {
+      await stopOfferAlarm();
+      _ringingFor = null;
+      await _repo.offerAction('${offer['id']}', action);
+      if (action == 'accept') await sendLocation();
+      await load();
+    } catch (e) {
+      if (!isClosed) emit(state.copy(toast: errText(e)));
+      await load();
+    } finally {
+      if (!isClosed) emit(state.copy(busy: false));
+    }
+  }
+
+  void toastShown() {
+    if (state.toast != null) emit(state.copy(clearToast: true));
+  }
+
+  @override
+  Future<void> close() {
+    _poll?.cancel();
+    _locTimer?.cancel();
+    _keepAlive?.cancel();
+    _tick?.cancel();
+    _offerSub?.cancel();
+    _rt?.stop();
+    return super.close();
+  }
+}

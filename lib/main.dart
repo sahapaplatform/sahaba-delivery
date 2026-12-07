@@ -2,14 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'api.dart';
-import 'secure_store.dart';
-import 'gate.dart';
-import 'push.dart';
-import 'screens/activate.dart';
-import 'screens/home.dart';
-import 'theme.dart';
-import 'viewport_stub.dart' if (dart.library.js_interop) 'viewport_web.dart';
+import 'app/app.dart';
+import 'core/network/api.dart';
+import 'core/platform/viewport_stub.dart' if (dart.library.js_interop) 'core/platform/viewport_web.dart';
+import 'core/push/push_service.dart';
+import 'core/storage/secure_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,28 +15,11 @@ Future<void> main() async {
   await SecureStore.migrateFromPrefs();
   Api.token = await SecureStore.readToken();
   runApp(const CourierApp());
-  // The first frame must not wait for Firebase.
+  // أول فريم مش بيستنى فايربيز.
   unawaited(() async {
     try {
       await setupPush();
       if (Api.token != null) await registerPushToken();
     } catch (_) {}
   }());
-}
-
-class CourierApp extends StatelessWidget {
-  const CourierApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navKey,
-      debugShowCheckedModeBanner: false,
-      title: 'مندوب سحابة',
-      locale: const Locale('ar'),
-      builder: (ctx, child) => Directionality(textDirection: TextDirection.rtl, child: PermissionGate(child: child!)),
-      theme: buildAppTheme(),
-      home: Api.token != null ? const HomeScreen() : const ActivateScreen(),
-    );
-  }
 }
