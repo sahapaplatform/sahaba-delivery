@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/otp_code.dart';
 
 /// صناديق الكود + زرار التأكيد. نفس الشكل في الاستلام والتسليم والإرجاع.
@@ -31,27 +32,50 @@ class OrderCodeBox extends StatelessWidget {
       label: hint,
       child: OtpCode(controller: controller, length: 4, k: k),
     );
-    final col = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (fillMode)
-        Expanded(
-          child: LayoutBuilder(builder: (c, b) {
-            final h = b.maxHeight < 56 * k ? b.maxHeight : 56 * k;
-            return Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(width: b.maxWidth, height: h, child: boxes),
-            );
-          }),
-        )
-      else
-        SizedBox(height: 52 * k, child: boxes),
-      const SizedBox(height: 8),
-      SizedBox(
-        height: 46 * k,
-        child: FilledButton(
-            onPressed: busy || !enabled ? null : onGo,
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(button, maxLines: 1))),
+    // العنوان مكتوب مش مخفي: من غيره الأربع صناديق بتبان كأنها مستطيلات فاضية.
+    final label = Text(
+      hint,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 11 * k,
+        fontWeight: FontWeight.w700,
+        color: kMuted,
       ),
-    ]);
-    return fillMode ? Expanded(flex: 2, child: col) : col;
+    );
+    final col = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        label,
+        const SizedBox(height: 4),
+        SizedBox(height: 52 * k, child: boxes),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 46 * k,
+          child: FilledButton(
+            onPressed: busy || !enabled ? null : onGo,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(button, maxLines: 1),
+            ),
+          ),
+        ),
+      ],
+    );
+    if (!fillMode) return col;
+    // في وضع الشاشة الكاملة البلوك بيتصغّر كوحدة واحدة بدل ما يتقص.
+    return Expanded(
+      flex: 2,
+      child: LayoutBuilder(
+        builder: (c, b) => Align(
+          alignment: Alignment.bottomCenter,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(width: b.maxWidth, child: col),
+          ),
+        ),
+      ),
+    );
   }
 }

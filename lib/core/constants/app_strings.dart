@@ -25,7 +25,8 @@ const kPhoneLabel = 'رقم التليفون';
 const kActivateBtn = 'تفعيل';
 const kForgotCodeBtn = 'نسيت الكود؟ ابعتلي كود جديد على الإيميل';
 const kPhoneFirst = 'اكتب رقم تليفونك الأول';
-const kCodeSentToEmail = 'لو الرقم مسجّل وعليه إيميل، هيوصلك كود جديد على الإيميل';
+const kCodeSentToEmail =
+    'لو الرقم مسجّل وعليه إيميل، هيوصلك كود جديد على الإيميل';
 const kTooManyTries = 'محاولات كتير، جرّب بعد شوية';
 const kPhoneOrCodeWrong = 'رقم التليفون أو الكود غلط';
 
@@ -150,13 +151,15 @@ String collectCash(String amount) => 'حصّل من العميل: $amount';
 String storeNameLine(String name) => 'التاجر: $name';
 
 /// "التاجر رجّعلك ٤٠ ج من ١٠٠ ج".
-String storeRefunded(String back, String paid) => 'التاجر رجّعلك $back من $paid';
+String storeRefunded(String back, String paid) =>
+    'التاجر رجّعلك $back من $paid';
 
 /// "خد فلوسك من التاجر: ١٠٠ ج".
 String takeMoneyFromStore(String amount) => 'خد فلوسك من التاجر: $amount';
 
 /// سطر مسافة بسعرها: "مسافة الاستلام: ٢ كم بسعر ٢ ج/كم = ٤ ج".
-String payDistanceLine(String label, String km, String rate, String amount) => '$label: $km كم بسعر $rate ج/كم = $amount';
+String payDistanceLine(String label, String km, String rate, String amount) =>
+    '$label: $km كم بسعر $rate ج/كم = $amount';
 
 /// "الاستلام: ٥ ج" / "التسليم: ٢٨ ج".
 String payLine(String label, String amount) => '$label: $amount';
@@ -183,8 +186,10 @@ const kNoOrdersNow = 'مفيش طلبات دلوقتي';
 const kAvailable = 'متاح';
 const kNotAvailable = 'مش متاح';
 const kCannotChangeStateWithOrder = 'مينفعش تغيّر حالتك وانت معاك طلب';
-const kLocationBanner = 'انت متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
-const kAvailableNoLocation = 'سجلناك متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
+const kLocationBanner =
+    'انت متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
+const kAvailableNoLocation =
+    'سجلناك متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
 const kSupportTooltip = 'الدعم';
 const kLogout = 'تسجيل الخروج';
 const kLogoutQuestion = 'تسجيل الخروج؟';
@@ -207,10 +212,12 @@ String newOfferRef(Object? n) => 'طلب جديد #${n ?? ''}';
 String fromStoreLine(String name) => '$kFromStore: $name';
 
 /// "مسافة التوصيل: 5 كم".
-String deliveryDistanceLine(Object? km) => '$kDeliveryDistance: ${km ?? '-'} كم';
+String deliveryDistanceLine(Object? km) =>
+    '$kDeliveryDistance: ${km ?? '-'} كم';
 
 /// "إجمالي الطلب: 125 ج · كاش".
-String orderTotalLine(String amount, String method) => '$kOrderTotal: $amount · $method';
+String orderTotalLine(String amount, String method) =>
+    '$kOrderTotal: $amount · $method';
 
 // ===== المحفظة =====
 const kWalletOrderMoney = 'فلوس الطلب';
@@ -225,8 +232,13 @@ String walletOwesYou(String amount) => 'سحابة مدينة لك $amount';
 /// "الصافي: ...".
 String walletNet(String line) => 'الصافي: $line';
 
-/// "مكونات أجر آخر 5 طلب".
-String payPartsTitle(Object? n) => 'مكونات أجر آخر ${n ?? ''} طلب';
+/// "مكونات أجر آخر 5 طلبات" (ومفرد لو طلب واحد).
+String payPartsTitle(Object? n) {
+  final x = int.tryParse('${n ?? ''}');
+  if (x == 1) return 'مكونات أجر آخر طلب';
+  return 'مكونات أجر آخر ${n ?? ''} طلبات';
+}
+
 const kPayPartsTotal = 'الإجمالي';
 
 // ===== خدمة الموقع في الخلفية (أندرويد) =====

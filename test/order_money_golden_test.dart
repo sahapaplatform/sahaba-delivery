@@ -79,6 +79,8 @@ Future<void> loadFont(String family, String path) async {
 Future<void> loadFonts() async {
   // خط عربي موجود في الريبو نفسه، فالجولدنز بتطلع نص حقيقي على أي runner.
   await loadFont('Roboto', 'assets/fonts/NotoSansArabic-Regular.ttf');
+  // نفس اسم الخط اللي الثيم بيستخدمه، عشان ستايلات الأزرار تطلع عربي مش مربعات.
+  await loadFont('sans', 'assets/fonts/NotoSansArabic-Regular.ttf');
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {
     final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
