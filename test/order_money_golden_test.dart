@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:courier/app/theme.dart';
 import 'package:courier/features/order/presentation/order_panel.dart';
 
 Map<String, dynamic> base({
@@ -64,6 +65,8 @@ Future<void> shot(WidgetTester t, String name, Map<String, dynamic> o) async {
   t.view.devicePixelRatio = 1.0;
   await t.pumpWidget(MaterialApp(
     debugShowCheckedModeBanner: false,
+    // الثيم مهم هنا: من غيره الجولدن بيتطلع مربعات بدل نص (الخط مش متحدد).
+    theme: buildAppTheme(),
     home: Scaffold(body: SingleChildScrollView(child: OrderPanel(order: o, onChanged: () async {}))),
   ));
   await t.pump(const Duration(milliseconds: 300));
@@ -102,6 +105,8 @@ Future<void> shotFill(WidgetTester t, String name, Map<String, dynamic> o) async
   t.view.devicePixelRatio = 1.0;
   await t.pumpWidget(MaterialApp(
     debugShowCheckedModeBanner: false,
+    // الثيم مهم هنا: من غيره الجولدن بيتطلع مربعات بدل نص (الخط مش متحدد).
+    theme: buildAppTheme(),
     home: Scaffold(body: SizedBox(height: 640, child: OrderPanel(order: o, onChanged: () async {}))),
   ));
   await t.pump(const Duration(milliseconds: 300));

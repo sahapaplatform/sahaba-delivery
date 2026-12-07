@@ -384,17 +384,21 @@ class OrderPanelState extends State<OrderPanel> {
             ),
             btn(kCallStore, () => openDialer(o['store_phone'])),
           ]),
-          if (atStore)
-            OrderCodeBox(
-              controller: code,
-              hint: kPickupCode,
-              button: kPickedUpBtn,
-              onGo: () => _verify('pickup'),
-              k: k,
-              fillMode: fill,
-              busy: st.busy,
-              enabled: !storeUnknown,
-            ),
+          // صناديق الكود بتتعرض دايمًا: قبل كده كانت بتختفي لو السيرفر لسه مسجّلش
+          // وصول المتجر، فالمندوب مكانش بيلاقي زرار استلام أصلاً ومش عارف السبب.
+          if (!atStore)
+            tile(_arrivalHint(kArrivalStoreHint, st.busy, _cubit.refreshLocation), bg: kWarnBg, flex: 2),
+          OrderCodeBox(
+            controller: code,
+            hint: kPickupCode,
+            button: kPickedUpBtn,
+            onGo: () => _verify('pickup'),
+            k: k,
+            fillMode: fill,
+            busy: st.busy,
+            enabled: !storeUnknown,
+            reason: storeUnknown ? kStoreAmountUnknownReason : null,
+          ),
         ]);
       } else {
         final addr = [
@@ -484,16 +488,17 @@ class OrderPanelState extends State<OrderPanel> {
             ),
             btn(kCallCustomer, () => openDialer(o['customer_phone'])),
           ]),
-          if (atCustomer)
-            OrderCodeBox(
-              controller: code,
-              hint: kDeliveryCode,
-              button: kDeliveredBtn,
-              onGo: () => _verify('delivery'),
-              k: k,
-              fillMode: fill,
-              busy: st.busy,
-            ),
+          if (!atCustomer)
+            tile(_arrivalHint(kArrivalCustomerHint, st.busy, _cubit.refreshLocation), bg: kWarnBg, flex: 2),
+          OrderCodeBox(
+            controller: code,
+            hint: kDeliveryCode,
+            button: kDeliveredBtn,
+            onGo: () => _verify('delivery'),
+            k: k,
+            fillMode: fill,
+            busy: st.busy,
+          ),
         ]);
       }
     }
@@ -574,4 +579,40 @@ class OrderPanelState extends State<OrderPanel> {
       child: Padding(padding: EdgeInsets.all(fill ? 10 : 12), child: col),
     );
   }
+
+  /// سطر «لسه مسجلناش وصولك» + زرار تحديث الموقع. الزرار في سطر لوحده عشان
+  /// النص العربي ميتزنقش في عمود ضيق ويتقطع.
+  Widget _arrivalHint(String text, bool busy, VoidCallback onRefresh) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.location_off, size: 18, color: kWarnIcon),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: kWarnText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: busy ? null : onRefresh,
+              child: const Text(kRefreshLocation, style: TextStyle(fontSize: 13)),
+            ),
+          ),
+        ],
+      );
 }

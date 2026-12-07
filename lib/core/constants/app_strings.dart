@@ -190,6 +190,16 @@ const kCannotChangeStateWithOrder = 'مينفعش تغيّر حالتك وانت
 const kDebtWarning = 'رصيدك مديون أكتر من ٣٠٠ جنيه — ورّد قبل ما توصل لـ٥٠٠.';
 const kDebtBlocked = 'رصيدك مديون أكتر من ٥٠٠ جنيه — ورّد عشان تستلم طلبات جديدة.';
 const kDebtBlockedEmpty = 'مش هيوصلك طلبات جديدة لحد ما تسدد المديونية.';
+// الوصول للمكان: الشاشة بتقول للمندوب ليه الاستلام/التسليم مقفول، وإيه اللي يعمله.
+const kArrivalStoreHint =
+    'لسه مسجلناش وصولك للمتجر. لو انت عند التاجر: فعّل إذن الموقع واضغط «حدّث موقعي».';
+const kArrivalCustomerHint =
+    'لسه مسجلناش وصولك للعميل. لو انت عند العميل: فعّل إذن الموقع واضغط «حدّث موقعي».';
+const kRefreshLocation = 'حدّث موقعي';
+const kLocationNeededForArrival =
+    'مفيش قراية موقع، فمقدرناش نسجّل وصولك. فعّل إذن الموقع (GPS) وجرّب تاني.';
+const kStoreAmountUnknownReason =
+    'المبلغ اللي هتدفعه للتاجر لسه مش محدد، فالاستلام مقفول — كلّم الدعم.';
 const kLocationBanner =
     'انت متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
 const kAvailableNoLocation =

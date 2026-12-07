@@ -91,6 +91,10 @@ void main() {
     me['balance'] = {...(me['balance'] as Map), 'debt_warning': true, 'debt_blocked': true, 'net': -520};
     await shot(t, 'shell_debt_blocked', me);
   });
+  testWidgets('order not arrived yet', (t) {
+    final o = sampleOrder()..['arrived_store_at'] = null;
+    return shot(t, 'shell_order_not_arrived', shellMe(order: o));
+  });
   testWidgets('activate after the session ended', (t) async {
     SharedPreferences.setMockInitialValues({});
     t.view.physicalSize = const Size(412, 915);
