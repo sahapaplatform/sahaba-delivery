@@ -7,10 +7,9 @@ import '../theme/app_colors.dart';
 /// Code entry as one box per digit. The digits are typed into a single hidden
 /// field, so paste, backspace and moving to the next box work on their own.
 ///
-/// الصندوق المرسوم بيتقري لقارئ الشاشة («الرقم الأول: ٥»)، والحقل الحقيقي شفاف
-/// بصريًا بس ظاهر للـsemantics — قبل كده كان جوّه Opacity صفر من غير
-/// alwaysIncludeSemantics، فكان بيختفي من شجرة الـsemantics ومحدش يقدر يكتب فيه
-/// بقارئ شاشة (ولا بأتمتة).
+/// الصندوق المرسوم بيتقري لقارئ الشاشة («الرقم الأول: ٥»)، وفوقه حقل إدخال حقيقي
+/// شفاف بصريًا — مش جوّه `Opacity` صفر، لأن الطبقة الشفافة بالكامل بتشيل الحقل من
+/// شجرة الـsemantics ومن عناصر الإدخال، فمحدش يقدر يكتب الكود (لا قارئ شاشة ولا كيبورد).
 class OtpCode extends StatefulWidget {
   final TextEditingController controller;
   final int length;
@@ -125,35 +124,38 @@ class _OtpCodeState extends State<OtpCode> {
               );
             },
           ),
-          // اللمس في أي مكان بيركّز الحقل المخفي، حتى لو الحقل نفسه مالوش مساحة.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _focus.requestFocus(),
-            child: const SizedBox.expand(),
-          ),
-          // الحقل الحقيقي فوق الصناديق: شفاف بصريًا بس ظاهر للـsemantics
-          // (alwaysIncludeSemantics) — من غيره الكفيف مش بيلاقي حاجة يكتب فيها.
-          Opacity(
-            opacity: 0,
-            alwaysIncludeSemantics: true,
-            child: TextField(
-              controller: widget.controller,
-              focusNode: _focus,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              showCursor: false,
-              maxLength: widget.length,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(widget.length),
-              ],
-              decoration: InputDecoration(
-                labelText: widget.semanticsLabel,
-                border: InputBorder.none,
-                counterText: '',
-                contentPadding: EdgeInsets.zero,
-              ),
-              style: const TextStyle(color: Colors.transparent),
+          // حقل إدخال حقيقي: عنصر إدخال فعلي في الصفحة — كيبورد فيزيائي، ولوحة أرقام
+          // على الموبايل، وقارئ شاشة بيلاقيه باسمه. شفاف بصريًا (النص والمؤشر والإطار)
+          // والصناديق اللي تحته هي اللي بترسم الأرقام. مفيش Opacity هنا بالمرة: أي طبقة
+          // شفافة بالكامل كانت بتشيل الحقل من شجرة الـsemantics ومن عناصر الإدخال.
+          TextField(
+            controller: widget.controller,
+            focusNode: _focus,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            showCursor: false,
+            cursorColor: Colors.transparent,
+            cursorWidth: 0,
+            maxLength: widget.length,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(widget.length),
+            ],
+            style: const TextStyle(color: Colors.transparent),
+            decoration: InputDecoration(
+              labelText: widget.semanticsLabel,
+              labelStyle: const TextStyle(color: Colors.transparent),
+              // الثيم بيعبّي الحقول بالأبيض وبيرسم إطار مدوّر؛ الحقل هنا لازم
+              // ميرسمش أي حاجة فوق الصناديق، فكل حالات الإطار بتبقى none.
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              filled: false,
+              counterText: '',
+              contentPadding: EdgeInsets.zero,
             ),
           ),
         ],
