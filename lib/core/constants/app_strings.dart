@@ -186,6 +186,10 @@ const kNoOrdersNow = 'مفيش طلبات دلوقتي';
 const kAvailable = 'متاح';
 const kNotAvailable = 'مش متاح';
 const kCannotChangeStateWithOrder = 'مينفعش تغيّر حالتك وانت معاك طلب';
+// شريط المديونية: الحقلين جايين من السيرفر (debt_warning / debt_blocked)، مش محسوبين هنا.
+const kDebtWarning = 'رصيدك مديون أكتر من ٣٠٠ جنيه — ورّد قبل ما توصل لـ٥٠٠.';
+const kDebtBlocked = 'رصيدك مديون أكتر من ٥٠٠ جنيه — ورّد عشان تستلم طلبات جديدة.';
+const kDebtBlockedEmpty = 'مش هيوصلك طلبات جديدة لحد ما تسدد المديونية.';
 const kLocationBanner =
     'انت متاح، بس الموقع مش شغال — مش هيوصلك طلبات لحد ما تفعّل إذن الموقع.';
 const kAvailableNoLocation =

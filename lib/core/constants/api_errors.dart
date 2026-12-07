@@ -1,3 +1,5 @@
+import 'app_strings.dart';
+
 /// كود الخطأ اللي بيرجعه الباك اند -> رسالة عربي يفهمها المندوب ويعرف يعمل إيه.
 const apiErrorsAr = {
   'INVALID_CODE': 'الكود غلط',
@@ -10,4 +12,6 @@ const apiErrorsAr = {
   'TOO_MANY_ATTEMPTS': 'محاولات كتير، كلّم الدعم',
   'RATE_LIMITED': 'استنى شوية وجرّب تاني',
   'UNAUTHENTICATED': 'الجلسة انتهت',
+  // السيرفر رفض قبول الطلب لأن رصيد المندوب تحت −٥٠٠. الجلسة سليمة.
+  'COURIER_DEBT_LIMIT': kDebtBlocked,
 };
