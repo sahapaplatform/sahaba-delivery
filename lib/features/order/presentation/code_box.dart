@@ -34,7 +34,12 @@ class OrderCodeBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final boxes = Semantics(
       label: hint,
-      child: OtpCode(controller: controller, length: 4, k: k),
+      child: OtpCode(
+        controller: controller,
+        length: 4,
+        k: k,
+        semanticsLabel: hint,
+      ),
     );
     // العنوان مكتوب مش مخفي: من غيره الأربع صناديق بتبان كأنها مستطيلات فاضية.
     final label = Text(
