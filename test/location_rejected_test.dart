@@ -1,5 +1,6 @@
 import 'package:courier/core/constants/app_strings.dart';
 import 'package:courier/core/location/location_service.dart';
+import 'package:courier/features/home/state/home_cubit.dart';
 import 'package:courier/features/order/state/order_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +52,33 @@ void main() {
     );
     await cubit.refreshLocation();
     expect(cubit.state.message, kLocationNeededForArrival);
+    await cubit.close();
+  });
+
+  test('دورة الموقع: مفيش قراية GPS بتطلع تحذير وتوست مش تسكيت', () async {
+    SharedPreferences.setMockInitialValues({});
+    final cubit = HomeCubit(
+      preview: {'id': 'c1'},
+      sendLocationFn: () async => LocationSend.unavailable,
+    );
+    await cubit.sendLocationNow();
+    expect(cubit.state.locWarn, isTrue);
+    expect(cubit.state.toast, kLocationStopped);
+    await cubit.close();
+  });
+
+  test('دورة الموقع: النجاح بيشيل التحذير', () async {
+    SharedPreferences.setMockInitialValues({});
+    var next = LocationSend.unavailable;
+    final cubit = HomeCubit(
+      preview: {'id': 'c1'},
+      sendLocationFn: () async => next,
+    );
+    await cubit.sendLocationNow();
+    expect(cubit.state.locWarn, isTrue);
+    next = LocationSend.sent;
+    await cubit.sendLocationNow();
+    expect(cubit.state.locWarn, isFalse);
     await cubit.close();
   });
 }
