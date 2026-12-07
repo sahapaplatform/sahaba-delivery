@@ -1,0 +1,157 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/constants/app_strings.dart';
+import '../../../core/location/location_service.dart';
+import '../../../core/network/api_error.dart';
+import '../../../core/storage/pay_store.dart';
+import '../../../core/utils/format.dart';
+import '../domain/order_repo.dart';
+
+/// حالة بانل الطلب: الطلب نفسه، الشغل الجاري، رسالة الخطأ، نافذة معلومات،
+/// والمبلغ اللي المندوب دفعه للتاجر (محفوظ على الجهاز للطلب المفتوح).
+class OrderState extends Equatable {
+  const OrderState({required this.order, this.busy = false, this.message, this.info, this.payStore});
+
+  final Map<String, dynamic> order;
+  final bool busy;
+  final String? message;
+  final String? info;
+  final String? payStore;
+
+  @override
+  List<Object?> get props => [order, busy, message, info, payStore];
+}
+
+/// منطق الطلب: كود الاستلام والتسليم، الإرجاع، الفشل، ومشكلة التاجر.
+/// كل نداءات السيرفر من هنا؛ البانل بيرسم [OrderState] بس.
+class OrderCubit extends Cubit<OrderState> {
+  final OrderRepo _repo;
+
+  /// بيندى بعد أي تغيير حقيقي، عشان الشل يعيد جلب حالة المندوب.
+  final Future<void> Function()? onChanged;
+
+  OrderCubit({required Map<String, dynamic> order, OrderRepo? repo, this.onChanged})
+      : _repo = repo ?? const ApiOrderRepo(),
+        super(OrderState(order: order)) {
+    _readPayStore();
+  }
+
+  String get _id => '${state.order['id']}';
+
+  OrderState _copy({
+    Map<String, dynamic>? order,
+    bool? busy,
+    String? message,
+    bool clearMessage = false,
+    String? info,
+    bool clearInfo = false,
+    String? payStore,
+    bool clearPayStore = false,
+  }) =>
+      OrderState(
+        order: order ?? state.order,
+        busy: busy ?? state.busy,
+        message: clearMessage ? null : (message ?? state.message),
+        info: clearInfo ? null : (info ?? state.info),
+        payStore: clearPayStore ? null : (payStore ?? state.payStore),
+      );
+
+  /// الشل بيعيد جلب الطلب بعد كل تحديث: البانل بياخد النسخة الجديدة.
+  void setOrder(Map<String, dynamic> order) {
+    if (identical(order, state.order)) return;
+    emit(_copy(order: order));
+  }
+
+  Future<void> _readPayStore() async {
+    final v = await readPayStore(_id);
+    if (isClosed || v == null) return;
+    emit(_copy(payStore: v));
+  }
+
+  /// تأكيد الكود. بيرجع true لو الكود صح (الشاشة بتفضي الصندوق).
+  Future<bool> verify(String purpose, String code) async {
+    if (state.busy) return false;
+    emit(_copy(busy: true, clearMessage: true));
+    try {
+      final pos = await currentPosition();
+      final r = await _repo.verify(_id, purpose, code, lat: pos?.latitude, lng: pos?.longitude);
+      if (r['ok'] != true) {
+        emit(_copy(
+          busy: false,
+          message: r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
+              ? kCodeLocked
+              : codeWrongLeft(r['remaining'] ?? r['attempts_left']),
+        ));
+        return false;
+      }
+      if (purpose == 'pickup') {
+        // بنخزّن الرقم الخام مش نص منسق: "100 ج" مش قابل للتحويل لرقم بعد كده.
+        final raw = r['pay_store'] == null ? null : '${num.tryParse('${r['pay_store']}') ?? ''}';
+        if (raw != null && raw.isNotEmpty) await writePayStore(_id, raw);
+        emit(_copy(
+          busy: false,
+          payStore: raw,
+          clearPayStore: raw == null,
+          info: (num.tryParse('$raw') ?? 0) > 0 ? payStoreInfo(money(raw)) : null,
+        ));
+      } else {
+        // الطلب خلص: المبلغ اللي كان هيتدفع للتاجر مالوش لازمة على الجهاز بعد كده
+        await forgetPayStore(_id);
+        emit(_copy(busy: false, clearPayStore: true, info: deliveredInfo(money(r['courier_fee']))));
+      }
+      await onChanged?.call();
+      return true;
+    } catch (e) {
+      if (!isClosed) emit(_copy(busy: false, message: errText(e)));
+      return false;
+    }
+  }
+
+  /// تأكيد إرجاع الطلب للتاجر بكود الإرجاع.
+  Future<bool> returnOrder(String code) async {
+    if (state.busy) return false;
+    emit(_copy(busy: true, clearMessage: true));
+    try {
+      final r = await _repo.returnOrder(_id, code);
+      if (r['ok'] != true) {
+        emit(_copy(busy: false, message: (r['remaining'] ?? 1) == 0 ? kTooManyTriesSupport : kCodeWrong));
+        return false;
+      }
+      emit(_copy(busy: false, info: kReturnDone));
+      await onChanged?.call();
+      return true;
+    } catch (e) {
+      if (!isClosed) emit(_copy(busy: false, message: errText(e)));
+      return false;
+    }
+  }
+
+  /// طلب فشل للدعم (العميل مردش / رفض الاستلام). القرار عند الدعم.
+  Future<void> fail() async {
+    if (state.busy) return;
+    emit(_copy(busy: true, clearMessage: true));
+    try {
+      final pos = await currentPosition();
+      await _repo.fail(_id, lat: pos?.latitude, lng: pos?.longitude);
+      emit(_copy(busy: false, info: kFailSent));
+      await onChanged?.call();
+    } catch (e) {
+      if (!isClosed) emit(_copy(busy: false, message: errText(e)));
+    }
+  }
+
+  /// إبلاغ الدعم بمشكلة في الطلب (مقفول، مش جاهز...).
+  Future<void> storeProblem(String note) async {
+    emit(_copy(busy: true, clearMessage: true));
+    try {
+      await _repo.storeProblem(_id, note);
+      emit(_copy(busy: false, info: kProblemSent));
+    } catch (e) {
+      if (!isClosed) emit(_copy(busy: false, message: errText(e)));
+    }
+  }
+
+  /// النافذة اتقفلت.
+  void infoShown() => emit(_copy(clearInfo: true));
+}

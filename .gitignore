@@ -56,3 +56,6 @@ app.*.map.json
 # Local env files (never commit secrets)
 .env
 .env.*
+
+# golden test artifacts
+test/failures/

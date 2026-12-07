@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:courier/core/network/api_error.dart';
-import 'package:courier/screens/home.dart' show money;
-import 'package:courier/screens/order_panel.dart' show forgetPayStore, prunePayStore;
+import 'package:courier/core/utils/format.dart' show money;
+import 'package:courier/core/storage/pay_store.dart' show forgetPayStore, prunePayStore;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:courier/core/theme/app_colors.dart';
 

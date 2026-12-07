@@ -13,8 +13,7 @@ lib/
     app.dart                 جذر التطبيق: بوابة الصلاحيات + التبديل بين التفعيل والشل.
     app_cubit.dart           AppCubit: الجلسة، الخروج، رسالة الشاشة.
     app_repo.dart            واجهة الجلسة + تنفيذها فوق Api.
-    navigation.dart          navKey + الرجوع لشاشة التفعيل لما الجلسة تخلص.
-    routes.dart              قايمة الشاشات: اسم + باني (ملف التنقل الوحيد).
+    routes.dart              navKey + الشاشات اللي بتتفتح من أي مكان (الدعم، تفاصيل طلب).
     theme.dart               الثيم الوحيد (Material 3، Cairo، لون البراند).
   core/                      مشترك بين كل الفيتشرز.
     config/config.dart       عنوان الباك اند، منطقة الدوال، مدة النداء.
@@ -26,13 +25,15 @@ lib/
     theme/app_text.dart      سلم مقاسات الخط والستايلات.
     theme/app_spacing.dart   المسافات والزوايا والمقاسات الثابتة.
     storage/secure_store.dart   التوكن في التخزين الآمن.
+    storage/pay_store.dart      مبلغ التاجر المحفوظ على الجهاز، بيتمسح مع الطلب.
+    location/location_service.dart  قراية الموقع وتبليغه للسيرفر.
     realtime/realtime_feed.dart  جرس التحديث اللحظي (احتياطي، البول شغال).
     push/push_service.dart   فايربيز + قناة رنين العرض + تسجيل التوكن.
     permissions/permission_gate.dart  بوابة الإشعارات والموقع والبطارية.
-    utils/format.dart        تنسيق التواريخ والأرقام.
+    utils/format.dart        تنسيق التواريخ والأرقام والمبالغ (money).
     utils/links.dart         روابط الخرائط والتليفون وواتساب.
     widgets/                 ويدجت مستخدمة في أكتر من فيتشر: صندوق الكود، شارة الحالة،
-                             الـAppBar الموحّد.
+                             الـAppBar الموحّد، عنوان القسم، حالات التحميل/الفاضي.
   features/<feature>/        فيتشر لكل شاشة/تدفق.
     presentation/            الشاشة والويدجت اللي بتستخدمها هي بس.
     state/                   Cubit + State (Equatable). كل نداء API من هنا.
@@ -40,9 +41,11 @@ lib/
 test/                        اختبارات الوحدة والـCubit، والـfakes في test/fakes/.
 ```
 
-الفيتشرز: `activate`، `shell`، `home`، `order`، `wallet`، `account`، `history`، `support`.
+الفيتشرز: `activate` (شاشة التفعيل)، `shell` (الأب بار والتابات التلاتة)، `home` (العرض
+والطلب الحالي والحالة والموقع)، `order` (بانل الطلب)، `wallet` (المحفظة والسجل)،
+`account` (حسابي)، `history` (الطلبات السابقة وتفاصيلها)، `support` (الدعم).
 
-> **مرحلة انتقالية:** `lib/screens/` وملفات `lib/api.dart` و`lib/theme.dart` و`lib/push.dart` و`lib/realtime.dart` و`lib/gate.dart` و`lib/secure_store.dart` و`lib/screens/otp_code.dart` هي دلوقتي إعادة تصدير للمكان الجديد، عشان الملفين اللي وكيل تاني شغال عليهم (`order_panel.dart` و`home.dart`) يفضلوا بيترجموا من غير ما يتلمسوا. بتتشال في الريباس مع المرحلة اللي بعدها.
+مفيش `lib/screens/` خلاص: كل شاشة في فيتشرها، ومفيش ملف إعادة تصدير.
 
 ## Rules for growth
 
