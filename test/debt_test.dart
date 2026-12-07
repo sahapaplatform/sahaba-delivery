@@ -6,8 +6,6 @@ import 'package:courier/app/app_cubit.dart';
 import 'package:courier/app/theme.dart';
 import 'package:courier/core/constants/app_strings.dart';
 import 'package:courier/core/network/api_error.dart';
-import 'package:courier/features/home/domain/courier_repo.dart';
-import 'package:courier/features/home/state/home_cubit.dart';
 import 'package:courier/features/shell/presentation/shell_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -87,21 +85,6 @@ Future<void> loadFont(String family, String path) async {
   final loader = FontLoader(family)
     ..addFont(Future.value(ByteData.view(bytes.buffer)));
   await loader.load();
-}
-
-class _DebtRepo implements CourierRepo {
-  _DebtRepo(this.json);
-  final Map<String, dynamic> json;
-
-  @override
-  Future<Map<String, dynamic>> me() async => json;
-
-  @override
-  Future<void> setAvailable(bool available) async {}
-
-  @override
-  Future<void> offerAction(String orderId, String action) async =>
-      throw ApiError('COURIER_DEBT_LIMIT');
 }
 
 void main() {
