@@ -51,3 +51,8 @@ app.*.map.json
 **/keystore.properties
 **/*.keystore
 **/*.jks
+
+
+# Local env files (never commit secrets)
+.env
+.env.*
