@@ -80,9 +80,6 @@ const kCodeLocked = 'الكود اتقفل، كلّم الدعم';
 const kTooManyTriesSupport = 'محاولات كتير، كلّم الدعم';
 const kCodeWrong = 'الكود غلط';
 const kReturnDone = 'تم الإرجاع. فلوس الطلب اتسجلت';
-const kFailQuestion = 'العميل مبيردش أو رفض الاستلام؟';
-const kFailBody = 'هتبعت طلب فشل للدعم. الطلب مش بيتقفل غير لما الدعم يوافق.';
-const kFailYes = 'أيوه، ابعت للدعم';
 const kFailSent = 'الطلب اتبعت للدعم. استنى الموافقة.';
 const kProblemTitle = 'إبلاغ الدعم بمشكلة';
 const kProblemHint = 'اكتب المشكلة (مقفول، مش جاهز...)';
@@ -244,3 +241,17 @@ const kPayPartsTotal = 'الإجمالي';
 // ===== خدمة الموقع في الخلفية (أندرويد) =====
 const kKeepAliveWithOrder = 'في طلب شغال، الموقع شغال';
 const kKeepAliveAvailable = 'متاح لاستلام الطلبات';
+
+// ===== سبب فشل الطلب =====
+const kFailReasonTitle = 'سبب فشل الطلب';
+const kFailReasonBody =
+    'الطلب هيتحوّل للمراجعة، والأدمن هو اللي بيوافق. متسيبش المتجر قبل ما تعرف الرد.';
+const kFailReasonConfirm = 'ابعت للمراجعة';
+const kFailReasonRequired = 'اختار سبب الفشل الأول';
+const kFailNotAllowed = 'الطلب مش قابل للفشل دلوقتي';
+const kFailReasonNoAnswer = 'العميل مردش / مش بيرد';
+const kFailReasonRefused = 'العميل رفض يستلم';
+const kFailReasonWrongAddress = 'العنوان غلط / مش موجود';
+const kFailReasonStoreClosed = 'المتجر مقفول';
+const kFailReasonStoreProblem = 'مشكلة في المتجر (الأكل مش جاهز، رفض يسلّم)';
+const kFailReasonOther = 'أي سبب تاني';

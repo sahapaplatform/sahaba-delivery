@@ -8,8 +8,8 @@ abstract class OrderRepo {
   /// إرجاع الطلب للتاجر بعد فشله.
   Future<Map<String, dynamic>> returnOrder(String id, String code);
 
-  /// طلب فشل للدعم (العميل مردش / رفض الاستلام).
-  Future<void> fail(String id, {double? lat, double? lng});
+  /// طلب فشل للدعم. [reason] إجباري: هو اللي بيحدد مين يتحمّل رحلة الإرجاع.
+  Future<void> fail(String id, {required String reason, double? lat, double? lng});
 
   /// إبلاغ الدعم بمشكلة في الطلب.
   Future<void> storeProblem(String id, String note);
@@ -29,8 +29,8 @@ class ApiOrderRepo implements OrderRepo {
       Map<String, dynamic>.from(await Api.call('POST', 'courier/orders/$id/return', body: {'code': code}) as Map);
 
   @override
-  Future<void> fail(String id, {double? lat, double? lng}) =>
-      Api.call('POST', 'courier/orders/$id/fail', body: {'reason': 'customer_no_answer', 'lat': lat, 'lng': lng});
+  Future<void> fail(String id, {required String reason, double? lat, double? lng}) =>
+      Api.call('POST', 'courier/orders/$id/fail', body: {'reason': reason, 'lat': lat, 'lng': lng});
 
   @override
   Future<void> storeProblem(String id, String note) =>

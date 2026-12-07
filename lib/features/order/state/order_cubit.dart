@@ -11,7 +11,13 @@ import '../domain/order_repo.dart';
 /// حالة بانل الطلب: الطلب نفسه، الشغل الجاري، رسالة الخطأ، نافذة معلومات،
 /// والمبلغ اللي المندوب دفعه للتاجر (محفوظ على الجهاز للطلب المفتوح).
 class OrderState extends Equatable {
-  const OrderState({required this.order, this.busy = false, this.message, this.info, this.payStore});
+  const OrderState({
+    required this.order,
+    this.busy = false,
+    this.message,
+    this.info,
+    this.payStore,
+  });
 
   final Map<String, dynamic> order;
   final bool busy;
@@ -25,15 +31,33 @@ class OrderState extends Equatable {
 
 /// منطق الطلب: كود الاستلام والتسليم، الإرجاع، الفشل، ومشكلة التاجر.
 /// كل نداءات السيرفر من هنا؛ البانل بيرسم [OrderState] بس.
+/// نتيجة محاولة طلب الفشل.
+enum FailOutcome {
+  /// اتبعت للدعم.
+  sent,
+
+  /// السيرفر عايز سبب (نسخة قديمة أو سبب مرفوض): نعيد الاختيار.
+  reasonRequired,
+
+  /// الطلب مش قابل للفشل دلوقتي (اتسلّم/اتلغى): تحديث ورسالة.
+  notAllowed,
+
+  /// فشل لأي سبب تاني، والرسالة معروضة في البانل.
+  failed,
+}
+
 class OrderCubit extends Cubit<OrderState> {
   final OrderRepo _repo;
 
   /// بيندى بعد أي تغيير حقيقي، عشان الشل يعيد جلب حالة المندوب.
   final Future<void> Function()? onChanged;
 
-  OrderCubit({required Map<String, dynamic> order, OrderRepo? repo, this.onChanged})
-      : _repo = repo ?? const ApiOrderRepo(),
-        super(OrderState(order: order)) {
+  OrderCubit({
+    required Map<String, dynamic> order,
+    OrderRepo? repo,
+    this.onChanged,
+  }) : _repo = repo ?? const ApiOrderRepo(),
+       super(OrderState(order: order)) {
     _readPayStore();
   }
 
@@ -48,14 +72,13 @@ class OrderCubit extends Cubit<OrderState> {
     bool clearInfo = false,
     String? payStore,
     bool clearPayStore = false,
-  }) =>
-      OrderState(
-        order: order ?? state.order,
-        busy: busy ?? state.busy,
-        message: clearMessage ? null : (message ?? state.message),
-        info: clearInfo ? null : (info ?? state.info),
-        payStore: clearPayStore ? null : (payStore ?? state.payStore),
-      );
+  }) => OrderState(
+    order: order ?? state.order,
+    busy: busy ?? state.busy,
+    message: clearMessage ? null : (message ?? state.message),
+    info: clearInfo ? null : (info ?? state.info),
+    payStore: clearPayStore ? null : (payStore ?? state.payStore),
+  );
 
   /// الشل بيعيد جلب الطلب بعد كل تحديث: البانل بياخد النسخة الجديدة.
   void setOrder(Map<String, dynamic> order) {
@@ -75,30 +98,50 @@ class OrderCubit extends Cubit<OrderState> {
     emit(_copy(busy: true, clearMessage: true));
     try {
       final pos = await currentPosition();
-      final r = await _repo.verify(_id, purpose, code, lat: pos?.latitude, lng: pos?.longitude);
+      final r = await _repo.verify(
+        _id,
+        purpose,
+        code,
+        lat: pos?.latitude,
+        lng: pos?.longitude,
+      );
       if (r['ok'] != true) {
-        emit(_copy(
-          busy: false,
-          message: r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
-              ? kCodeLocked
-              : codeWrongLeft(r['remaining'] ?? r['attempts_left']),
-        ));
+        emit(
+          _copy(
+            busy: false,
+            message: r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
+                ? kCodeLocked
+                : codeWrongLeft(r['remaining'] ?? r['attempts_left']),
+          ),
+        );
         return false;
       }
       if (purpose == 'pickup') {
         // بنخزّن الرقم الخام مش نص منسق: "100 ج" مش قابل للتحويل لرقم بعد كده.
-        final raw = r['pay_store'] == null ? null : '${num.tryParse('${r['pay_store']}') ?? ''}';
+        final raw = r['pay_store'] == null
+            ? null
+            : '${num.tryParse('${r['pay_store']}') ?? ''}';
         if (raw != null && raw.isNotEmpty) await writePayStore(_id, raw);
-        emit(_copy(
-          busy: false,
-          payStore: raw,
-          clearPayStore: raw == null,
-          info: (num.tryParse('$raw') ?? 0) > 0 ? payStoreInfo(money(raw)) : null,
-        ));
+        emit(
+          _copy(
+            busy: false,
+            payStore: raw,
+            clearPayStore: raw == null,
+            info: (num.tryParse('$raw') ?? 0) > 0
+                ? payStoreInfo(money(raw))
+                : null,
+          ),
+        );
       } else {
         // الطلب خلص: المبلغ اللي كان هيتدفع للتاجر مالوش لازمة على الجهاز بعد كده
         await forgetPayStore(_id);
-        emit(_copy(busy: false, clearPayStore: true, info: deliveredInfo(money(r['courier_fee']))));
+        emit(
+          _copy(
+            busy: false,
+            clearPayStore: true,
+            info: deliveredInfo(money(r['courier_fee'])),
+          ),
+        );
       }
       await onChanged?.call();
       return true;
@@ -115,7 +158,14 @@ class OrderCubit extends Cubit<OrderState> {
     try {
       final r = await _repo.returnOrder(_id, code);
       if (r['ok'] != true) {
-        emit(_copy(busy: false, message: (r['remaining'] ?? 1) == 0 ? kTooManyTriesSupport : kCodeWrong));
+        emit(
+          _copy(
+            busy: false,
+            message: (r['remaining'] ?? 1) == 0
+                ? kTooManyTriesSupport
+                : kCodeWrong,
+          ),
+        );
         return false;
       }
       emit(_copy(busy: false, info: kReturnDone));
@@ -127,17 +177,41 @@ class OrderCubit extends Cubit<OrderState> {
     }
   }
 
-  /// طلب فشل للدعم (العميل مردش / رفض الاستلام). القرار عند الدعم.
-  Future<void> fail() async {
-    if (state.busy) return;
+  /// طلب فشل للدعم بسبب اختاره المندوب. القرار عند الدعم.
+  Future<FailOutcome> fail(String reason) async {
+    if (state.busy) return FailOutcome.failed;
     emit(_copy(busy: true, clearMessage: true));
     try {
       final pos = await currentPosition();
-      await _repo.fail(_id, lat: pos?.latitude, lng: pos?.longitude);
-      emit(_copy(busy: false, info: kFailSent));
+      await _repo.fail(
+        _id,
+        reason: reason,
+        lat: pos?.latitude,
+        lng: pos?.longitude,
+      );
+      if (!isClosed) emit(_copy(busy: false, info: kFailSent));
       await onChanged?.call();
+      return FailOutcome.sent;
+    } on ApiError catch (e) {
+      if (isClosed) return FailOutcome.failed;
+      // نسخة قديمة من التطبيق على جهاز قديم: السيرفر بيرفض من غير سبب.
+      if (e.code == 'FAIL_REASON_REQUIRED') {
+        emit(_copy(busy: false, message: kFailReasonRequired));
+        return FailOutcome.reasonRequired;
+      }
+      // الطلب اتسلّم أو اتلغى أو مش في حالة تسمح: الشاشة تتحدّث والرسالة واضحة.
+      if (e.code == 'INVALID_STATUS_TRANSITION') {
+        emit(_copy(busy: false, message: kFailNotAllowed));
+        await onChanged?.call();
+        return FailOutcome.notAllowed;
+      }
+      emit(_copy(busy: false, message: errText(e)));
+      return e.code == 'INVALID_REQUEST'
+          ? FailOutcome.reasonRequired
+          : FailOutcome.failed;
     } catch (e) {
       if (!isClosed) emit(_copy(busy: false, message: errText(e)));
+      return FailOutcome.failed;
     }
   }
 

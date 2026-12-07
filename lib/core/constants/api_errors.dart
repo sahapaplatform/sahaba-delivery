@@ -1,6 +1,7 @@
 /// كود الخطأ اللي بيرجعه الباك اند -> رسالة عربي يفهمها المندوب ويعرف يعمل إيه.
 const apiErrorsAr = {
   'INVALID_CODE': 'الكود غلط',
+  'FAIL_REASON_REQUIRED': 'اختار سبب الفشل الأول',
   'INVALID_REQUEST': 'الطلب ده مش متاح دلوقتي',
   'INVALID_STATUS_TRANSITION': 'حالة الطلب اتغيرت، حدّث الشاشة',
   'FINISH_ORDER_FIRST': 'خلّص طلبك الحالي الأول',

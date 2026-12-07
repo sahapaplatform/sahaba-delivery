@@ -9,6 +9,7 @@ import '../../../core/utils/links.dart';
 import '../domain/order_repo.dart';
 import '../state/order_cubit.dart';
 import 'code_box.dart';
+import 'fail_reason_dialog.dart';
 import 'order_items.dart';
 import 'order_steps.dart';
 import 'pay_block.dart';
@@ -56,28 +57,16 @@ class OrderPanelState extends State<OrderPanel> {
 
   // ===== نداءات من شاشة الدعم (عبر الشل) =====
 
-  /// العميل مردش أو رفض الاستلام: قاعدة الفشل كاملة، والقرار للدعم.
+  /// العميل مردش أو رفض الاستلام: سبب إجباري، والقرار للدعم.
   Future<void> fail() async {
     if (_cubit.state.busy) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text(kFailQuestion),
-        content: const Text(kFailBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text(kCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text(kFailYes),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    await _cubit.fail();
+    // محاولتين بالكتير: لو السيرفر رفض السبب (نسخة قديمة/سبب غير معروف) نرجّعه للاختيار.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final reason = await showFailReasonDialog(context);
+      if (reason == null || !mounted) return;
+      final r = await _cubit.fail(reason);
+      if (r != FailOutcome.reasonRequired || !mounted) return;
+    }
   }
 
   /// مشكلة عند التاجر (مقفول، مش جاهز...): تبلّغ الدعم.
