@@ -148,15 +148,22 @@ Future<void> loadFont(String family, String path) async {
 void main() {
   // نفس خط الجولدنز: من غير ما يتحمّل، النص بيترسم مربعات وبيطلّع Overflow وهمي.
   setUpAll(() async {
-    await loadFont('Roboto', 'assets/fonts/NotoSansArabic-Regular.ttf');
+    await loadFont('NotoSansArabic', 'assets/fonts/NotoSansArabic-Regular.ttf');
     await loadFont('sans', 'assets/fonts/NotoSansArabic-Regular.ttf');
     final root = Platform.environment['FLUTTER_ROOT'];
+    var roboto = false;
     if (root != null) {
+      final r = File('$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf');
+      if (r.existsSync()) {
+        await loadFont('Roboto', r.path);
+        roboto = true;
+      }
       final icons = File(
         '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
       );
       if (icons.existsSync()) await loadFont('MaterialIcons', icons.path);
     }
+    if (!roboto) await loadFont('Roboto', 'assets/fonts/NotoSansArabic-Regular.ttf');
   });
 
   // الشل بيتفتح بـme جاهزة (بدون سيرفر): أهم حاجة إن مفيش ProviderNotFound

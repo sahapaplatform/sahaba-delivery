@@ -38,4 +38,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
-    - assets/fonts/NotoSansArabic-Regular.ttf
+  # الخط العربي بيتضمّن في البناء ومش بيتحمّل من الإنترنت وقت التشغيل.
+  # من غيره الويب بيروح ينزّل Noto من fonts.gstatic.com، ولو الشبكة حجبته
+  # كل العربي بيظهر مربعات فارغة.
+  fonts:
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf

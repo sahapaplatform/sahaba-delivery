@@ -14,7 +14,7 @@ ThemeData buildAppTheme() {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: 'sans',
+    fontFamily: kFontFamily,
     scaffoldBackgroundColor: kBg,
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.white,

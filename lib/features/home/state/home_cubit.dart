@@ -98,6 +98,9 @@ class HomeCubit extends Cubit<HomeState> {
   /// العرض اللي المنبه شغال عليه (expiry ms) — عشان مايرنّش مرتين على نفس العرض.
   int? _ringingFor;
 
+  /// الـrealtime بيتفتح مرة واحدة، وبعد أول رد ناجح من /me.
+  bool _rtStarted = false;
+
   HomeCubit({CourierRepo? repo, Map<String, dynamic>? preview})
       : _repo = repo ?? const ApiCourierRepo(),
         super(HomeState(me: preview)) {
@@ -115,7 +118,6 @@ class HomeCubit extends Cubit<HomeState> {
       prefKey: 'rt_refresh',
       onChange: load,
     );
-    _rt!.start();
     load();
     startPolling();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -143,13 +145,21 @@ class HomeCubit extends Cubit<HomeState> {
 
   /// التطبيق رجع للمقدمة.
   void onResumed() {
-    _rt?.wake();
+    if (_rtStarted) _rt?.wake();
     load();
     startPolling();
   }
 
   /// التطبيق راح للخلفية: العروض بتوصل بالـpush، فمفيش داعي نسأل.
   void onPaused() => _poll?.cancel();
+
+  /// الـrealtime بيتفتح بعد أول رد ناجح من /me. لو التوكن ميت، أول نداء بيرجع 401
+  /// والجذر بيروح لشاشة التفعيل، فمفيش داعى نبعت نداء realtime كمان بتوكن بايظ.
+  void _startRealtimeOnce() {
+    if (_rtStarted) return;
+    _rtStarted = true;
+    _rt?.start();
+  }
 
   Future<void> load() async {
     if (state.loading) return;
@@ -160,6 +170,7 @@ class HomeCubit extends Cubit<HomeState> {
       final skew = st != null ? st.difference(DateTime.now()) : state.skew;
       if (isClosed) return;
       emit(state.copy(me: j, loading: false, clearError: true, skew: skew));
+      _startRealtimeOnce();
       // pay_store_<id> ليه لازمة بس وهو معاه الطلب. أول ما الطلب يختفى من courier/me
       // (اتسلّم أو اتلغى أو رجع) بنمسح المبلغ المحفوظ من الجهاز.
       await prunePayStore((j['order'] as Map?)?['id']?.toString());
@@ -168,6 +179,12 @@ class HomeCubit extends Cubit<HomeState> {
       syncAlarm();
     } catch (e) {
       if (isClosed) return;
+      // الجلسة خلصت (401 وملوش تجديد): الجذر بيحوّل لشاشة التفعيل بنفسه،
+      // فمنعرضش "مفيش اتصال" ولا نفضل نلف على الفاضي.
+      if (e is ApiError && e.code == 'UNAUTHENTICATED') {
+        emit(state.copy(loading: false));
+        return;
+      }
       emit(state.copy(loading: false, error: errText(e)));
     }
   }

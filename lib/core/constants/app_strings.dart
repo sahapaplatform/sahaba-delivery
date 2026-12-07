@@ -5,7 +5,7 @@ library;
 
 // ===== app =====
 const kAppName = 'مندوب سحابة';
-const kSessionEnded = 'الجلسة انتهت، فعّل الحساب تاني';
+const kSessionEnded = 'الجلسة انتهت (كود الدخول اتغير أو المدة خلصت)، سجّل الدخول تاني';
 
 // ===== أخطاء الاتصال =====
 const kUnknownError = 'حصلت مشكلة، جرّب تاني';
@@ -15,7 +15,7 @@ const kNoConnection = 'مفيش اتصال بالإنترنت';
 const kOk = 'تمام';
 const kCancel = 'لأ';
 const kRetry = 'حاول تاني';
-const kConnecting = 'بيحاول يتصل…';
+const kConnecting = 'بنتأكد من حسابك…';
 const kLoadingFailed = 'مقدرناش نحمّل البيانات';
 
 // ===== التفعيل =====
