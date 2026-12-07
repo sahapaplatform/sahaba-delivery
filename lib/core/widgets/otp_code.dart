@@ -50,36 +50,37 @@ class _OtpCodeState extends State<OtpCode> {
         builder: (context, v, _) {
           final t = v.text;
           return Stack(fit: StackFit.expand, children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < widget.length; i++) ...[
-                  if (i > 0) SizedBox(width: 8 * widget.k),
-                  // عرض ثابت لكل خانة بدل Expanded: على سطح المكتب العرض الكبير
-                  // كان بيمدّ الخانات لحد ما تطلع بره الشاشة.
-                  SizedBox(
-                    width: 46 * widget.k,
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: i < t.length ? kBrandTint : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: i == t.length ? kBrand : kLine, width: i == t.length ? 2 : 1),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6 * widget.k),
-                          child: Text(i < t.length ? t[i] : '',
-                              style: TextStyle(fontSize: 22 * widget.k, fontWeight: FontWeight.w800, color: kInk)),
-                        ),
+            // على الموبايل الخانات بتتمدّ على العرض المتاح زي الأول بالحرف (الجولدنج
+            // ثابت)، وعلى الشاشات الواسعة بتاخد عرض ثابت في النص بدل ما تطلع بره الشاشة.
+            LayoutBuilder(builder: (context, c) {
+              final wide = c.maxWidth > 400;
+              Widget box(int i) => Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i < t.length ? kBrandTint : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: i == t.length ? kBrand : kLine, width: i == t.length ? 2 : 1),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6 * widget.k),
+                        child: Text(i < t.length ? t[i] : '',
+                            style: TextStyle(fontSize: 22 * widget.k, fontWeight: FontWeight.w800, color: kInk)),
                       ),
                     ),
-                  ),
+                  );
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: wide ? MainAxisAlignment.center : MainAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < widget.length; i++) ...[
+                    if (i > 0) SizedBox(width: 8 * widget.k),
+                    if (wide) SizedBox(width: 46 * widget.k, child: box(i)) else Expanded(child: box(i)),
+                  ],
                 ],
-              ],
-            ),
+              );
+            }),
             // اللمس في أي مكان بيركّز الحقل المخفي، حتى لو الحقل نفسه مالوش مساحة.
             GestureDetector(
               behavior: HitTestBehavior.opaque,
