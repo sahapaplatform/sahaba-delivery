@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/theme/app_text.dart';
 
 /// الثيم الوحيد للتطبيق (Material 3، خط Cairo، لون البراند).
 /// القيم كلها من core/theme — الشاشات مش بتكتب TextStyle بالإيد.
@@ -10,7 +11,7 @@ ThemeData buildAppTheme() {
     primary: kBrand,
     surface: Colors.white,
   );
-  return ThemeData(
+  final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: 'sans',
@@ -22,8 +23,13 @@ ThemeData buildAppTheme() {
       scrolledUnderElevation: 1,
       shadowColor: kLine,
       centerTitle: false,
-      titleTextStyle:
-          TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk),
+      titleTextStyle: TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontSize: 16,
+        fontWeight: FontWeight.w800,
+        color: kInk,
+      ),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -41,28 +47,49 @@ ThemeData buildAppTheme() {
       elevation: 8,
       shadowColor: Colors.black26,
       height: 56,
-      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-          size: 22, color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
-      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 22,
+          color: states.contains(WidgetState.selected) ? kBrand : kMuted,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: kFontFamily,
+          fontFamilyFallback: kFontFallback,
           fontSize: 11,
-          fontWeight:
-              states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-          color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: states.contains(WidgetState.selected) ? kBrand : kMuted,
+        ),
+      ),
     ),
     tabBarTheme: const TabBarThemeData(
       labelColor: kBrand,
       unselectedLabelColor: kMuted,
-      labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-      unselectedLabelStyle:
-          TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5),
+      labelStyle: TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontWeight: FontWeight.w700,
+        fontSize: 13.5,
+      ),
+      unselectedLabelStyle: TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontWeight: FontWeight.w500,
+        fontSize: 13.5,
+      ),
       indicatorColor: kBrand,
       dividerColor: kLine,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.white : null),
-      trackColor: WidgetStateProperty.resolveWith((s) =>
-          s.contains(WidgetState.selected) ? kBrand : kSwitchOff),
+        (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? kBrand : kSwitchOff,
+      ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -70,7 +97,12 @@ ThemeData buildAppTheme() {
         backgroundColor: kBrand,
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 44),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(
+          fontFamily: kFontFamily,
+          fontFamilyFallback: kFontFallback,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
@@ -78,7 +110,12 @@ ThemeData buildAppTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: kBrand,
         minimumSize: const Size(48, 44),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(
+          fontFamily: kFontFamily,
+          fontFamilyFallback: kFontFallback,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
         side: const BorderSide(color: kBrand),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -89,19 +126,27 @@ ThemeData buildAppTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      hintStyle: const TextStyle(color: kMuted),
+      hintStyle: const TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        color: kMuted,
+      ),
       border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: kLine)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: kLine),
+      ),
       enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: kLine)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: kLine),
+      ),
       focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: kBrand, width: 1.6)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: kBrand, width: 1.6),
+      ),
       errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFDC2626))),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+      ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -113,23 +158,46 @@ ThemeData buildAppTheme() {
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       titleTextStyle: const TextStyle(
-          fontSize: 18, fontWeight: FontWeight.w800, color: kInk),
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        color: kInk,
+      ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
     ),
     listTileTheme: const ListTileThemeData(
       iconColor: kMuted,
       textColor: kInk,
-      titleTextStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk),
-      subtitleTextStyle: TextStyle(fontSize: 13, color: kMuted),
+      titleTextStyle: TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: kInk,
+      ),
+      subtitleTextStyle: TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontSize: 13,
+        color: kMuted,
+      ),
     ),
     dividerTheme: const DividerThemeData(color: kLine, thickness: 1, space: 1),
     chipTheme: ChipThemeData(
       backgroundColor: kBrandTint,
-      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kInk),
+      labelStyle: const TextStyle(
+        fontFamily: kFontFamily,
+        fontFamilyFallback: kFontFallback,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: kInk,
+      ),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
     ),
@@ -138,6 +206,13 @@ ThemeData buildAppTheme() {
       dialHandColor: kBrand,
       hourMinuteTextColor: kBrand,
       dayPeriodColor: kBrand.withValues(alpha: 0.12),
+    ),
+  );
+  // نفس الخط والاحتياطي على سلم النصوص كله، عشان أي Text من غير family ياخدهم.
+  return base.copyWith(
+    textTheme: base.textTheme.apply(
+      fontFamily: kFontFamily,
+      fontFamilyFallback: kFontFallback,
     ),
   );
 }
