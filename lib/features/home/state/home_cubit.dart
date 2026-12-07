@@ -271,24 +271,36 @@ class HomeCubit extends Cubit<HomeState> {
     if (_locTimer != null && _locEvery == every) return;
     _locTimer?.cancel();
     _locEvery = every;
-    _locTimer = Timer.periodic(Duration(seconds: every), (_) => _sendOnce());
-    if (hasOrder) _sendOnce();
+    _locTimer = Timer.periodic(
+      Duration(seconds: every),
+      (_) => sendLocationNow(),
+    );
+    if (hasOrder) sendLocationNow();
   }
 
   /// بيسجّل نقطة واحدة ويترجم نتيجة السيرفر: النجاح بيشيل التحذير، والرفض
   /// بيبلّغ المندوب ويعيد المحاولة بعد شوية (بدل ما يفضل فاكر إن موقعه اتسجل).
-  Future<void> _sendOnce() async {
+  Future<void> sendLocationNow() async {
     final res = await _sendLocation();
     if (isClosed) return;
     if (res.ok) {
       if (state.locWarn) emit(state.copy(locWarn: false));
       return;
     }
-    if (res != LocationSend.rejected) return;
-    emit(state.copy(locWarn: true, toast: kLocationRejected));
+    // الرفض ومفيش-قراية الاتنين معناهم إن آخر نقطة على السيرفر بايتة. قبل كده
+    // حالة «مفيش قراية» كانت بترجع من غير أي بلاغ، فمندوب معاه طلب وموبايله فقد
+    // الـGPS مكانش يشوف إن موقعه واقف.
+    emit(
+      state.copy(
+        locWarn: true,
+        toast: res == LocationSend.rejected
+            ? kLocationRejected
+            : kLocationStopped,
+      ),
+    );
     _locRetry?.cancel();
     _locRetry = Timer(const Duration(seconds: 20), () {
-      if (!isClosed) _sendOnce();
+      if (!isClosed) sendLocationNow();
     });
   }
 
@@ -359,7 +371,7 @@ class HomeCubit extends Cubit<HomeState> {
       await stopOfferAlarm();
       _ringingFor = null;
       await _repo.offerAction('${offer['id']}', action);
-      if (action == 'accept') await _sendOnce();
+      if (action == 'accept') await sendLocationNow();
       await load();
     } catch (e) {
       if (!isClosed) emit(state.copy(toast: errText(e)));
