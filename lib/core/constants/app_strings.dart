@@ -221,6 +221,10 @@ const kArrivalCustomerHint =
 const kRefreshLocation = 'حدّث موقعي';
 const kLocationNeededForArrival =
     'مفيش قراية موقع، فمقدرناش نسجّل وصولك. فعّل إذن الموقع (GPS) وجرّب تاني.';
+
+/// السيرفر رفض النقطة (سرعة مش معقولة أو دقة وحشة). الرفض مش نجاح: المندوب لازم
+/// يعرف إن موقعه مااتسجلش، والتطبيق يعيد المحاولة بدل ما يسيبه فاكر إنه اتسجل.
+const kLocationRejected = 'موقعك مش دقيق، جرّب تاني بعد شوية';
 const kStoreAmountUnknownReason =
     'المبلغ اللي هتدفعه للتاجر لسه مش محدد، فالاستلام مقفول — كلّم الدعم.';
 const kLocationBanner =

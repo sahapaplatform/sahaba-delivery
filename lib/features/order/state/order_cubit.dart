@@ -11,7 +11,13 @@ import '../domain/order_repo.dart';
 /// حالة بانل الطلب: الطلب نفسه، الشغل الجاري، رسالة الخطأ، نافذة معلومات،
 /// والمبلغ اللي المندوب دفعه للتاجر (محفوظ على الجهاز للطلب المفتوح).
 class OrderState extends Equatable {
-  const OrderState({required this.order, this.busy = false, this.message, this.info, this.payStore});
+  const OrderState({
+    required this.order,
+    this.busy = false,
+    this.message,
+    this.info,
+    this.payStore,
+  });
 
   final Map<String, dynamic> order;
   final bool busy;
@@ -31,9 +37,17 @@ class OrderCubit extends Cubit<OrderState> {
   /// بيندى بعد أي تغيير حقيقي، عشان الشل يعيد جلب حالة المندوب.
   final Future<void> Function()? onChanged;
 
-  OrderCubit({required Map<String, dynamic> order, OrderRepo? repo, this.onChanged})
-      : _repo = repo ?? const ApiOrderRepo(),
-        super(OrderState(order: order)) {
+  /// تسجيل الموقع — بيتحقن fake في الاختبارات.
+  final Future<LocationSend> Function() _sendLocation;
+
+  OrderCubit({
+    required Map<String, dynamic> order,
+    OrderRepo? repo,
+    this.onChanged,
+    Future<LocationSend> Function()? sendLocationFn,
+  }) : _repo = repo ?? const ApiOrderRepo(),
+       _sendLocation = sendLocationFn ?? sendLocation,
+       super(OrderState(order: order)) {
     _readPayStore();
   }
 
@@ -48,14 +62,13 @@ class OrderCubit extends Cubit<OrderState> {
     bool clearInfo = false,
     String? payStore,
     bool clearPayStore = false,
-  }) =>
-      OrderState(
-        order: order ?? state.order,
-        busy: busy ?? state.busy,
-        message: clearMessage ? null : (message ?? state.message),
-        info: clearInfo ? null : (info ?? state.info),
-        payStore: clearPayStore ? null : (payStore ?? state.payStore),
-      );
+  }) => OrderState(
+    order: order ?? state.order,
+    busy: busy ?? state.busy,
+    message: clearMessage ? null : (message ?? state.message),
+    info: clearInfo ? null : (info ?? state.info),
+    payStore: clearPayStore ? null : (payStore ?? state.payStore),
+  );
 
   /// الشل بيعيد جلب الطلب بعد كل تحديث: البانل بياخد النسخة الجديدة.
   void setOrder(Map<String, dynamic> order) {
@@ -75,30 +88,50 @@ class OrderCubit extends Cubit<OrderState> {
     emit(_copy(busy: true, clearMessage: true));
     try {
       final pos = await currentPosition();
-      final r = await _repo.verify(_id, purpose, code, lat: pos?.latitude, lng: pos?.longitude);
+      final r = await _repo.verify(
+        _id,
+        purpose,
+        code,
+        lat: pos?.latitude,
+        lng: pos?.longitude,
+      );
       if (r['ok'] != true) {
-        emit(_copy(
-          busy: false,
-          message: r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
-              ? kCodeLocked
-              : codeWrongLeft(r['remaining'] ?? r['attempts_left']),
-        ));
+        emit(
+          _copy(
+            busy: false,
+            message: r['error'] == 'CODE_LOCKED' || (r['remaining'] ?? 1) == 0
+                ? kCodeLocked
+                : codeWrongLeft(r['remaining'] ?? r['attempts_left']),
+          ),
+        );
         return false;
       }
       if (purpose == 'pickup') {
         // بنخزّن الرقم الخام مش نص منسق: "100 ج" مش قابل للتحويل لرقم بعد كده.
-        final raw = r['pay_store'] == null ? null : '${num.tryParse('${r['pay_store']}') ?? ''}';
+        final raw = r['pay_store'] == null
+            ? null
+            : '${num.tryParse('${r['pay_store']}') ?? ''}';
         if (raw != null && raw.isNotEmpty) await writePayStore(_id, raw);
-        emit(_copy(
-          busy: false,
-          payStore: raw,
-          clearPayStore: raw == null,
-          info: (num.tryParse('$raw') ?? 0) > 0 ? payStoreInfo(money(raw)) : null,
-        ));
+        emit(
+          _copy(
+            busy: false,
+            payStore: raw,
+            clearPayStore: raw == null,
+            info: (num.tryParse('$raw') ?? 0) > 0
+                ? payStoreInfo(money(raw))
+                : null,
+          ),
+        );
       } else {
         // الطلب خلص: المبلغ اللي كان هيتدفع للتاجر مالوش لازمة على الجهاز بعد كده
         await forgetPayStore(_id);
-        emit(_copy(busy: false, clearPayStore: true, info: deliveredInfo(money(r['courier_fee']))));
+        emit(
+          _copy(
+            busy: false,
+            clearPayStore: true,
+            info: deliveredInfo(money(r['courier_fee'])),
+          ),
+        );
       }
       await onChanged?.call();
       return true;
@@ -113,11 +146,34 @@ class OrderCubit extends Cubit<OrderState> {
   Future<void> refreshLocation() async {
     if (state.busy) return;
     emit(_copy(busy: true, clearMessage: true));
-    final ok = await sendLocation();
+    final res = await _sendLocation();
     if (!isClosed) {
-      emit(_copy(busy: false, message: ok ? null : kLocationNeededForArrival, clearMessage: ok));
+      emit(
+        _copy(
+          busy: false,
+          message: res.ok
+              ? null
+              : (res == LocationSend.rejected
+                    ? kLocationRejected
+                    : kLocationNeededForArrival),
+          clearMessage: res.ok,
+        ),
+      );
     }
+    // الرفض مش خطأ نهائي: بنعيد المحاولة بعد شوية بدل ما نسيب آخر نقطة قديمة على
+    // السيرفر، ولو نجحت بنشيل الرسالة.
+    if (res == LocationSend.rejected) _retryLocation();
     await onChanged?.call();
+  }
+
+  void _retryLocation() {
+    Future.delayed(const Duration(seconds: 15), () async {
+      if (isClosed) return;
+      final again = await _sendLocation();
+      if (isClosed) return;
+      if (again.ok) emit(_copy(message: null, clearMessage: true));
+      await onChanged?.call();
+    });
   }
 
   /// تأكيد إرجاع الطلب للتاجر بكود الإرجاع.
@@ -127,7 +183,14 @@ class OrderCubit extends Cubit<OrderState> {
     try {
       final r = await _repo.returnOrder(_id, code);
       if (r['ok'] != true) {
-        emit(_copy(busy: false, message: (r['remaining'] ?? 1) == 0 ? kTooManyTriesSupport : kCodeWrong));
+        emit(
+          _copy(
+            busy: false,
+            message: (r['remaining'] ?? 1) == 0
+                ? kTooManyTriesSupport
+                : kCodeWrong,
+          ),
+        );
         return false;
       }
       emit(_copy(busy: false, info: kReturnDone));

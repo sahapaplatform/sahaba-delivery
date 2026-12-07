@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -45,8 +46,12 @@ class HomeState extends Equatable {
   /// رسالة تتعرض مرة واحدة (SnackBar) وبعدين تتنضف.
   final String? toast;
 
-  Map<String, dynamic>? get order => me?['order'] is Map ? Map<String, dynamic>.from(me!['order'] as Map) : null;
-  Map<String, dynamic>? get offer => me?['offer'] is Map ? Map<String, dynamic>.from(me!['offer'] as Map) : null;
+  Map<String, dynamic>? get order => me?['order'] is Map
+      ? Map<String, dynamic>.from(me!['order'] as Map)
+      : null;
+  Map<String, dynamic>? get offer => me?['offer'] is Map
+      ? Map<String, dynamic>.from(me!['offer'] as Map)
+      : null;
   bool get available => me?['courier']?['is_available'] == true;
 
   /// حقل boolean من رد السيرفر: جوه balance، أو في الجذر لو السيرفر حطه فوق.
@@ -77,20 +82,28 @@ class HomeState extends Equatable {
     int? tick,
     String? toast,
     bool clearToast = false,
-  }) =>
-      HomeState(
-        me: me ?? this.me,
-        loading: loading ?? this.loading,
-        error: clearError ? null : (error ?? this.error),
-        locWarn: locWarn ?? this.locWarn,
-        busy: busy ?? this.busy,
-        skew: skew ?? this.skew,
-        tick: tick ?? this.tick,
-        toast: clearToast ? null : (toast ?? this.toast),
-      );
+  }) => HomeState(
+    me: me ?? this.me,
+    loading: loading ?? this.loading,
+    error: clearError ? null : (error ?? this.error),
+    locWarn: locWarn ?? this.locWarn,
+    busy: busy ?? this.busy,
+    skew: skew ?? this.skew,
+    tick: tick ?? this.tick,
+    toast: clearToast ? null : (toast ?? this.toast),
+  );
 
   @override
-  List<Object?> get props => [me, loading, error, locWarn, busy, skew, tick, toast];
+  List<Object?> get props => [
+    me,
+    loading,
+    error,
+    locWarn,
+    busy,
+    skew,
+    tick,
+    toast,
+  ];
 }
 
 /// كل منطق الرئيسية: المتابعة، العرض، الحالة، والموقع.
@@ -115,9 +128,19 @@ class HomeCubit extends Cubit<HomeState> {
   /// الـrealtime بيتفتح مرة واحدة، وبعد أول رد ناجح من /me.
   bool _rtStarted = false;
 
-  HomeCubit({CourierRepo? repo, Map<String, dynamic>? preview})
-      : _repo = repo ?? const ApiCourierRepo(),
-        super(HomeState(me: preview)) {
+  /// تسجيل الموقع — بيتحقن fake في الاختبارات.
+  final Future<LocationSend> Function() _sendLocation;
+
+  /// إعادة محاولة واحدة سريعة لما السيرفر يرفض النقطة.
+  Timer? _locRetry;
+
+  HomeCubit({
+    CourierRepo? repo,
+    Map<String, dynamic>? preview,
+    Future<LocationSend> Function()? sendLocationFn,
+  }) : _repo = repo ?? const ApiCourierRepo(),
+       _sendLocation = sendLocationFn ?? sendLocation,
+       super(HomeState(me: preview)) {
     if (preview == null) start();
   }
 
@@ -146,7 +169,8 @@ class HomeCubit extends Cubit<HomeState> {
     // الويب: مفيش push، فبيفضل ٤ ثوانى.
     // أول ٣٠ ثانية بنجرّب كل ٣ ثوانى: لو أول نداء فشل، المندوب مايقعدش يستنى دقيقة وهو شايف شاشة فاضية.
     void schedule() {
-      final first = DateTime.now().difference(_startedAt) < const Duration(seconds: 30);
+      final first =
+          DateTime.now().difference(_startedAt) < const Duration(seconds: 30);
       final secs = first ? 3 : (kIsWeb ? 4 : 60);
       _poll = Timer(Duration(seconds: secs), () {
         load();
@@ -214,7 +238,8 @@ class HomeCubit extends Cubit<HomeState> {
       }
       return;
     }
-    final exp = DateTime.parse('${offer['offer_expires_at']}').millisecondsSinceEpoch;
+    final exp = DateTime.parse('${offer['offer_expires_at']}')
+        .millisecondsSinceEpoch;
     if (_ringingFor != exp) {
       _ringingFor = exp;
       ringOffer({
@@ -231,7 +256,10 @@ class HomeCubit extends Cubit<HomeState> {
   void syncLocationTimer() {
     final hasOrder = state.order != null;
     final on = hasOrder || state.available;
-    final secs = (int.tryParse('${state.me?['location_seconds']}') ?? 45).clamp(15, 300);
+    final secs = (int.tryParse('${state.me?['location_seconds']}') ?? 45).clamp(
+      15,
+      300,
+    );
     syncKeepAlive(on, hasOrder, secs);
     final every = hasOrder ? secs : 300;
     if (!on) {
@@ -243,11 +271,25 @@ class HomeCubit extends Cubit<HomeState> {
     if (_locTimer != null && _locEvery == every) return;
     _locTimer?.cancel();
     _locEvery = every;
-    _locTimer = Timer.periodic(Duration(seconds: every), (_) async {
-      final ok = await sendLocation();
-      if (!isClosed && state.locWarn && ok) emit(state.copy(locWarn: false));
+    _locTimer = Timer.periodic(Duration(seconds: every), (_) => _sendOnce());
+    if (hasOrder) _sendOnce();
+  }
+
+  /// بيسجّل نقطة واحدة ويترجم نتيجة السيرفر: النجاح بيشيل التحذير، والرفض
+  /// بيبلّغ المندوب ويعيد المحاولة بعد شوية (بدل ما يفضل فاكر إن موقعه اتسجل).
+  Future<void> _sendOnce() async {
+    final res = await _sendLocation();
+    if (isClosed) return;
+    if (res.ok) {
+      if (state.locWarn) emit(state.copy(locWarn: false));
+      return;
+    }
+    if (res != LocationSend.rejected) return;
+    emit(state.copy(locWarn: true, toast: kLocationRejected));
+    _locRetry?.cancel();
+    _locRetry = Timer(const Duration(seconds: 20), () {
+      if (!isClosed) _sendOnce();
     });
-    if (hasOrder) sendLocation();
   }
 
   /// أندرويد: ستريم موقع في خدمة أمامية بيخلّي التطبيق (والتسجيل) شغال والشاشة مقفولة.
@@ -265,7 +307,9 @@ class HomeCubit extends Cubit<HomeState> {
         intervalDuration: Duration(seconds: secs),
         foregroundNotificationConfig: ForegroundNotificationConfig(
           notificationTitle: kAppName,
-          notificationText: hasOrder ? kKeepAliveWithOrder : kKeepAliveAvailable,
+          notificationText: hasOrder
+              ? kKeepAliveWithOrder
+              : kKeepAliveAvailable,
           enableWakeLock: true,
           setOngoing: true,
         ),
@@ -282,9 +326,19 @@ class HomeCubit extends Cubit<HomeState> {
       // والموقع مش شرط لكتابة الحالة. التوزيع لوحده هو اللي بيشترط موقع حديث.
       await _repo.setAvailable(v);
       if (v) {
-        final ok = await sendLocation();
+        final res = await _sendLocation();
         if (isClosed) return;
-        emit(state.copy(locWarn: !ok, toast: ok ? null : kAvailableNoLocation, clearToast: ok));
+        emit(
+          state.copy(
+            locWarn: !res.ok,
+            toast: res.ok
+                ? null
+                : (res == LocationSend.rejected
+                      ? kLocationRejected
+                      : kAvailableNoLocation),
+            clearToast: res.ok,
+          ),
+        );
       } else if (!isClosed) {
         emit(state.copy(locWarn: false));
       }
@@ -305,7 +359,7 @@ class HomeCubit extends Cubit<HomeState> {
       await stopOfferAlarm();
       _ringingFor = null;
       await _repo.offerAction('${offer['id']}', action);
-      if (action == 'accept') await sendLocation();
+      if (action == 'accept') await _sendOnce();
       await load();
     } catch (e) {
       if (!isClosed) emit(state.copy(toast: errText(e)));
@@ -323,6 +377,7 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void> close() {
     _poll?.cancel();
     _locTimer?.cancel();
+    _locRetry?.cancel();
     _keepAlive?.cancel();
     _tick?.cancel();
     _offerSub?.cancel();

@@ -6,17 +6,27 @@ import '../network/api.dart';
 Future<Position?> currentPosition() async {
   try {
     var p = await Geolocator.checkPermission();
-    if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
-    if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
+    if (p == LocationPermission.denied)
+      p = await Geolocator.requestPermission();
+    if (p == LocationPermission.denied || p == LocationPermission.deniedForever)
+      return null;
     try {
       return await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
     } catch (_) {
       // دقة عالية جوه مبنى أو تحت سقف كتير بتفشل. بنجرب دقة متوسطة، وبعدها آخر موقع معروف،
       // عشان المندوب مايتقفلش عليه الطلبات بسبب قراية GPS واحدة فشلت.
       try {
         return await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 20)));
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 20),
+          ),
+        );
       } catch (_) {
         return await Geolocator.getLastKnownPosition();
       }
@@ -26,14 +36,44 @@ Future<Position?> currentPosition() async {
   }
 }
 
-/// بيسجل الموقع على السيرفر. بيرجع true بس لو الموقع اتسجل فعلًا.
-Future<bool> sendLocation() async {
+/// نتيجة تسجيل الموقع على السيرفر.
+///
+/// السيرفر بيرد 200 حتى لما يرفض النقطة، وبيكتب الرفض في الجسم:
+/// `{ok: false, error: "LOCATION_REJECTED", reason: "IMPLAUSIBLE_SPEED"}`.
+/// قبل كده كنا بنعتبر أي رد 200 نجاح، فالمندوب كان فاكر إن موقعه اتسجل وآخر نقطة
+/// على السيرفر تفضل قديمة — وكشف الوصول التلقائي مبيشتغلش.
+enum LocationSend {
+  /// النقطة اتسجلت فعلًا.
+  sent,
+
+  /// السيرفر رفض النقطة (سرعة مش معقولة أو دقة وحشة): لازم بلاغ وإعادة محاولة.
+  rejected,
+
+  /// مفيش قراية GPS أو الشبكة وقعت.
+  unavailable;
+
+  bool get ok => this == LocationSend.sent;
+}
+
+/// بيقرا قرار السيرفر من جسم الرد. الرفض الصريح (`ok: false`) بس هو
+/// [LocationSend.rejected]؛ أي جسم تاني (سيرفر قديم بيرد `{}`) بيتعامل كنجاح.
+LocationSend locationResultFrom(Object? body) {
+  if (body is Map && body['ok'] == false) return LocationSend.rejected;
+  return LocationSend.sent;
+}
+
+/// بيسجل الموقع على السيرفر. النتيجة بتقول اتسجل ولا اترفض ولا مفيش قراية.
+Future<LocationSend> sendLocation() async {
   final p = await currentPosition();
-  if (p == null) return false;
+  if (p == null) return LocationSend.unavailable;
   try {
-    await Api.call('POST', 'courier/location', body: {'lat': p.latitude, 'lng': p.longitude, 'accuracy': p.accuracy});
-    return true;
+    final r = await Api.call(
+      'POST',
+      'courier/location',
+      body: {'lat': p.latitude, 'lng': p.longitude, 'accuracy': p.accuracy},
+    );
+    return locationResultFrom(r);
   } catch (_) {
-    return false;
+    return LocationSend.unavailable;
   }
 }
