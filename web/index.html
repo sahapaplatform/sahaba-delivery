@@ -45,6 +45,20 @@
   <link rel="manifest" href="manifest.json">
 
   <style>
+    /*
+      خط العربي لشاشة التحميل: ملف مضمّن مع التطبيق على نفس الدومين (مش من
+      gstatic ومش من خطوط الجهاز). من غيره على جهاز مفيهوش خط عربي (لينكس/CI،
+      أو ويندوز نضيف) النص بيطلع مربعات — وهو أول حاجة أي حد بيشوفها.
+      الملف مقصوص على الحروف اللي شاشة التحميل بتكتبها فعلًا؛ لو النص اتغيّر،
+      test/web_splash_test.dart هيفشل ويقولك تعيد توليده:
+        python3 -m fontTools.subset assets/fonts/NotoSansArabic-Regular.ttf \
+          --text="<نص الشاشة>" --no-hinting --output-file=web/fonts/splash-arabic.ttf
+    */
+    @font-face {
+      font-family: 'SahabaSplash';
+      src: url('fonts/splash-arabic.ttf') format('truetype');
+      font-display: block;
+    }
     /* شاشة التحميل: بترسم مع أول بايت من index.html — قبل ما الـbundle
        والـcanvaskit ينزّلوا — فمفيش صفحة بيضاء على أول زيارة. */
     html, body { margin: 0; padding: 0; height: 100%; background: #F4F7F5; }
@@ -52,7 +66,7 @@
       position: fixed; inset: 0; z-index: 9;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 18px; background: #F4F7F5;
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: 'SahabaSplash', "Segoe UI", Tahoma, Arial, sans-serif;
       transition: opacity .25s ease;
     }
     #boot-splash img { width: 120px; height: 120px; display: block; }
