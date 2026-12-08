@@ -12,6 +12,7 @@ import '../../../core/network/api.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/realtime/realtime_feed.dart';
+import '../../../core/storage/me_cache.dart';
 import '../../../core/storage/pay_store.dart';
 import '../domain/courier_repo.dart';
 
@@ -26,6 +27,7 @@ class HomeState extends Equatable {
     this.skew = Duration.zero,
     this.tick = 0,
     this.toast,
+    this.stale = false,
   });
 
   /// رد courier/me كامل.
@@ -45,6 +47,10 @@ class HomeState extends Equatable {
 
   /// رسالة تتعرض مرة واحدة (SnackBar) وبعدين تتنضف.
   final String? toast;
+
+  /// البيانات المعروضة من الكاش المحفوظ، ومفيش رد حي لسه: تتعلّم «بيتحدّث…»
+  /// وأزرار الأكشن تفضل مقفولة لحد أول رد حي.
+  final bool stale;
 
   Map<String, dynamic>? get order => me?['order'] is Map
       ? Map<String, dynamic>.from(me!['order'] as Map)
@@ -82,6 +88,7 @@ class HomeState extends Equatable {
     int? tick,
     String? toast,
     bool clearToast = false,
+    bool? stale,
   }) => HomeState(
     me: me ?? this.me,
     loading: loading ?? this.loading,
@@ -91,6 +98,7 @@ class HomeState extends Equatable {
     skew: skew ?? this.skew,
     tick: tick ?? this.tick,
     toast: clearToast ? null : (toast ?? this.toast),
+    stale: stale ?? this.stale,
   );
 
   @override
@@ -103,7 +111,30 @@ class HomeState extends Equatable {
     skew,
     tick,
     toast,
+    stale,
   ];
+}
+
+/// ثواني الدورة الجاية.
+///
+/// - فشل متتالي: backoff ٦ → ١٢ → ٣٠ → ٦٠ (سقف ٦٠) بدل ما نلف كل ٣ ثواني على سيرفر واقع.
+/// - لسه مفيش بيانات: أول ٣٠ ثانية كل ٣ ثواني، عشان أول شاشة تملأ بسرعة.
+/// - فيه بيانات: الويب ٤ ثواني (مفيش push)، وأندرويد ٦٠ (الـFCM بيوصل فورًا).
+int pollSeconds({
+  required bool first,
+  required bool web,
+  required int failStreak,
+  required bool hasData,
+}) {
+  const backoff = [6, 12, 30, 60];
+  if (failStreak > 0) {
+    final i = (failStreak - 1).clamp(0, backoff.length - 1);
+    final b = backoff[i];
+    final base = first ? 3 : (web ? 4 : 60);
+    return b > base ? b : base;
+  }
+  if (!hasData && first) return 3;
+  return web ? 4 : 60;
 }
 
 /// كل منطق الرئيسية: المتابعة، العرض، الحالة، والموقع.
@@ -138,11 +169,21 @@ class HomeCubit extends Cubit<HomeState> {
     CourierRepo? repo,
     Map<String, dynamic>? preview,
     Future<LocationSend> Function()? sendLocationFn,
+    bool? autoStart,
+    bool previewIsStale = false,
   }) : _repo = repo ?? const ApiCourierRepo(),
        _sendLocation = sendLocationFn ?? sendLocation,
-       super(HomeState(me: preview)) {
-    if (preview == null) start();
+       _autoStart = autoStart ?? (preview == null),
+       super(HomeState(me: preview, stale: preview != null && previewIsStale)) {
+    if (_autoStart) start();
   }
+
+  /// الاختبارات واللقطات بتدخل داتا جاهزة ومش عايزة شبكة؛ الشل الحقيقي بيدخل
+  /// الكاش المحفوظ وعايز الـpolling يشتغل عادي.
+  final bool _autoStart;
+
+  /// عدد مرات الفشل المتتالية — بيحدد الـbackoff.
+  int _failStreak = 0;
 
   void start() {
     // العروض بتوصل بالـpush على أندرويد، والويب بيسأل بسرعة.
@@ -155,12 +196,26 @@ class HomeCubit extends Cubit<HomeState> {
       prefKey: 'rt_refresh',
       onChange: load,
     );
-    load();
-    startPolling();
+    _boot();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (isClosed || state.offer == null) return;
       emit(state.copy(tick: state.tick + 1));
     });
+  }
+
+  /// أول فتحة: لو فيه كاش محفوظ لنفس المندوب، بيتعرض فورًا ومعلّم إنه قديم،
+  /// وبعدين نسأل السيرفر. الكاش لمندوب تاني بيترمي في [readMeCache] ومش بيتعرض.
+  Future<void> _boot() async {
+    if (state.me == null) {
+      final cached = await readMeCache(courierId: courierIdFromToken(Api.token));
+      if (!isClosed && state.me == null && cached != null) {
+        emit(state.copy(me: cached, stale: true));
+      }
+    }
+    if (isClosed) return;
+    await load();
+    if (isClosed) return;
+    startPolling();
   }
 
   void startPolling() {
@@ -171,9 +226,16 @@ class HomeCubit extends Cubit<HomeState> {
     void schedule() {
       final first =
           DateTime.now().difference(_startedAt) < const Duration(seconds: 30);
-      final secs = first ? 3 : (kIsWeb ? 4 : 60);
-      _poll = Timer(Duration(seconds: secs), () {
-        load();
+      final secs = pollSeconds(
+        first: first,
+        web: kIsWeb,
+        failStreak: _failStreak,
+        hasData: state.me != null && !state.stale,
+      );
+      // بنستنى النداء يخلص قبل ما نحسب الدورة الجاية، عشان الـbackoff يشوف
+      // نتيجة النداء الحالي مش اللي قبله.
+      _poll = Timer(Duration(seconds: secs), () async {
+        await load();
         if (!isClosed) schedule();
       });
     }
@@ -182,9 +244,12 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   /// التطبيق رجع للمقدمة.
-  void onResumed() {
+  Future<void> onResumed() async {
     if (_rtStarted) _rt?.wake();
-    load();
+    // الرجوع للمقدمة بيلغي الـbackoff: تحديث فوري وبعدها الدورة العادية.
+    _failStreak = 0;
+    await load();
+    if (isClosed) return;
     startPolling();
   }
 
@@ -207,7 +272,17 @@ class HomeCubit extends Cubit<HomeState> {
       final st = DateTime.tryParse('${j['server_time']}');
       final skew = st != null ? st.difference(DateTime.now()) : state.skew;
       if (isClosed) return;
-      emit(state.copy(me: j, loading: false, clearError: true, skew: skew));
+      _failStreak = 0;
+      emit(state.copy(
+        me: j,
+        loading: false,
+        clearError: true,
+        skew: skew,
+        stale: false,
+      ));
+      // آخر رد ناجح بيتحفظ عشان أول فتحة بعد كده تعرضه بدل شاشة انتظار.
+      await saveMeCache(j);
+      if (isClosed) return;
       _startRealtimeOnce();
       // pay_store_<id> ليه لازمة بس وهو معاه الطلب. أول ما الطلب يختفى من courier/me
       // (اتسلّم أو اتلغى أو رجع) بنمسح المبلغ المحفوظ من الجهاز.
@@ -217,6 +292,7 @@ class HomeCubit extends Cubit<HomeState> {
       syncAlarm();
     } catch (e) {
       if (isClosed) return;
+      _failStreak++;
       // الجلسة خلصت (401 وملوش تجديد): الجذر بيحوّل لشاشة التفعيل بنفسه،
       // فمنعرضش "مفيش اتصال" ولا نفضل نلف على الفاضي.
       if (e is ApiError && e.code == 'UNAUTHENTICATED') {

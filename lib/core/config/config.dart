@@ -15,3 +15,8 @@ const functionRegion = 'eu-west-1';
 
 /// أقصى وقت لنداء واحد قبل ما يتحسب فشل.
 const httpTimeout = Duration(seconds: 20);
+
+/// القراءات (GET) مابتحملش ٢٠ ثانية: المندوب واقف مستني، والسيرفر عادةً بيرد
+/// في أقل من ثانيتين. ١٢ ثانية سقف كفاية، وإعادة المحاولة على الـtimeout ممنوعة
+/// (api.dart) فالسقف ده هو أقصى انتظار فعلي.
+const httpReadTimeout = Duration(seconds: 12);
