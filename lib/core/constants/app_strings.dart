@@ -304,7 +304,7 @@ String walletNet(String line) => 'الصافي: $line';
 
 /// سطر الحسبة تحت الصناديق: بيوضّح إشارة الأجر عشان المندوب يجمع بنفسه ويطلع على الصافي.
 const kWalletNetFormula =
-    'الصافي = $kWalletOrderMoney + $kWalletSahabaFee − $kWalletYourPay';
+    'الصافي = $kWalletOrderMoney + $kWalletSahabaFee + $kWalletYourPay';
 
 /// "مكونات أجر آخر 5 طلبات" (ومفرد لو طلب واحد).
 String payPartsTitle(Object? n) {
