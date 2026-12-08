@@ -54,5 +54,14 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // كاش الـshell: Flutter's loader مابيسجّلش الـservice worker في النسخة دي،
+    // فبنسجّله هنا. الملف نفسه هو web/offline_sw.js (بيتنسخ فوق اللي Flutter بيولّده).
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/flutter_service_worker.js').catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
