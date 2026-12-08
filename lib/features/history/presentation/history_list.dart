@@ -92,9 +92,26 @@ class _HistoryView extends StatelessWidget {
           _card(context, Map<String, dynamic>.from(x as Map)),
           const SizedBox(height: 8),
         ],
+        if (st.hasMore) _more(context, st),
       ],
     );
   }
+
+  /// زر «عرض المزيد»: بيجيب الصفحة اللي بعدها بمرشّح السيرفر.
+  /// مبيظهرش لو السيرفر مش بيرجّع مرشّح (نسخة قديمة) — يعني مفيش صفحة تانية.
+  Widget _more(BuildContext context, HistoryState st) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: st.loadingMore
+            ? const SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : TextButton(
+                onPressed: context.read<HistoryCubit>().loadMore,
+                child: const Text(kHistoryMore),
+              ),
+      );
 
   Widget _card(BuildContext context, Map<String, dynamic> o) {
     final (label, color) = orderKind(o);
