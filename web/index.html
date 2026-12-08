@@ -43,8 +43,63 @@
 
   <title>مندوب سحابة</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* شاشة التحميل: بترسم مع أول بايت من index.html — قبل ما الـbundle
+       والـcanvaskit ينزّلوا — فمفيش صفحة بيضاء على أول زيارة. */
+    html, body { margin: 0; padding: 0; height: 100%; background: #F4F7F5; }
+    #boot-splash {
+      position: fixed; inset: 0; z-index: 9;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; background: #F4F7F5;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      transition: opacity .25s ease;
+    }
+    #boot-splash img { width: 120px; height: 120px; display: block; }
+    #boot-splash .label { color: #6B7A71; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    #boot-splash .dots span {
+      display: inline-block; width: 7px; height: 7px; margin: 0 3px;
+      border-radius: 50%; background: #0F6944; opacity: .25;
+      animation: boot-dot 1.2s ease-in-out infinite;
+    }
+    #boot-splash .dots span:nth-child(2) { animation-delay: .15s; }
+    #boot-splash .dots span:nth-child(3) { animation-delay: .3s; }
+    @keyframes boot-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-splash .dots span { animation: none; opacity: .6; }
+    }
+  </style>
 </head>
 <body>
+  <!--
+    شاشة التحميل دي HTML عادي مش Flutter: أول حاجة بترسم في الصفحة، فالمندوب
+    بيشوف الشعار بدل شاشة بيضا وهو مستني الـbundle والـcanvaskit ينزّلوا
+    (٨٫٤ ميجا مع بعض على أول زيارة). بتتشال أول ما Flutter يرسم أول فريم.
+  -->
+  <div id="boot-splash" role="status" aria-live="polite">
+    <img src="icons/boot-logo.webp" alt="سحابة" width="120" height="120">
+    <div class="label">جاري التحميل<span class="dots"><span></span><span></span><span></span></span></div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById('boot-splash');
+      function hideSplash() {
+        if (!splash) return;
+        splash.style.opacity = '0';
+        setTimeout(function () {
+          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+          splash = null;
+        }, 300);
+      }
+      // Flutter بيبعت الحدث ده بعد أول فريم.
+      window.addEventListener('flutter-first-frame', hideSplash);
+      // شبكة أمان: لو الحدث مش وصل، نشيلها أول ما عنصر flutter-view يظهر.
+      var watch = setInterval(function () {
+        if (document.querySelector('flutter-view')) { clearInterval(watch); hideSplash(); }
+      }, 250);
+      setTimeout(function () { clearInterval(watch); }, 180000);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
