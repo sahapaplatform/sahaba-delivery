@@ -45,3 +45,13 @@ flutter:
     - family: NotoSansArabic
       fonts:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
+    # الخط العربي مفيهوش لاتيني ولا أقواس [] ولا ( ) ولا # ولا … — كان بيطلع
+    # مربعات فارغة في أسماء المتاجر اللي فيها [TEST] وفي «بيتحدّث…».
+    # Roboto (نفس fallback اللي في الثيم) متضمّن هنا، مقصوص على الحروف
+    # اللاتينية والرموز اللي التطبيق بيعرضها. الرخصة: assets/fonts/Roboto_LICENSE.txt
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
