@@ -37,7 +37,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/logo.png
+    - assets/logo.webp
   # الخط العربي بيتضمّن في البناء ومش بيتحمّل من الإنترنت وقت التشغيل.
   # من غيره الويب بيروح ينزّل Noto من fonts.gstatic.com، ولو الشبكة حجبته
   # كل العربي بيظهر مربعات فارغة.
