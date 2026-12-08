@@ -79,6 +79,7 @@ const kHistoryFailedBeforePickup = 'فشل قبل الاستلام';
 const kHistoryCancelled = 'اتلغى';
 const kHistoryClosed = 'اتقفل';
 const kHistoryPay = 'أجرك';
+const kHistoryOrderFee = 'رسوم الأوردر';
 const kHistoryPickupFee = 'رسوم الاستلام';
 const kHistoryPickupDistance = 'مسافة الاستلام';
 const kHistoryDeliveryFee = 'رسوم التوصيل';

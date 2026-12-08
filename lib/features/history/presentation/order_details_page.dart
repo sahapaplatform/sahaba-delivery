@@ -59,6 +59,8 @@ class OrderDetailsPage extends StatelessWidget {
         const SizedBox(height: 8),
         _block([
           _line(kHistoryPay, money(o['courier_fee']), bold: true),
+          // رسم الأوردر جزء من الأجر — لازم يبان عشان البنود المعروضة تجمع على الإجمالي.
+          if (part('order_fee') > 0) _line(kHistoryOrderFee, money(part('order_fee'))),
           if (part('pickup_fee') > 0) _line(kHistoryPickupFee, money(part('pickup_fee'))),
           if (part('pickup_distance') > 0) _line(kHistoryPickupDistance, money(part('pickup_distance'))),
           if (part('delivery_fee') > 0) _line(kHistoryDeliveryFee, money(part('delivery_fee'))),
