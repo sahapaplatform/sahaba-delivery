@@ -37,7 +37,9 @@ class BalanceBoxes extends StatelessWidget {
         const SizedBox(width: 8),
         _box(kWalletSahabaFee, b['sahaba_fee']),
         const SizedBox(width: 8),
-        _box(kWalletYourPay, (num.tryParse('${b['courier_pay']}') ?? 0).abs()),
+        // أجر المندوب بيوصل من السيرفر بالسالب لأنه بيتخصم من اللي عليه،
+        // فبيتعرض بإشارته عشان التلات صناديق تجمع بالظبط على الصافي.
+        _box(kWalletYourPay, b['courier_pay']),
       ]),
       const SizedBox(height: 14),
       Container(
