@@ -73,6 +73,7 @@ String orderRef(Object? number) => 'طلب #${number ?? ''}';
 // ===== سجل الطلبات =====
 const kHistoryFailed = 'مقدرناش نحمّل الطلبات';
 const kHistoryEmpty = 'مفيش طلبات سابقة';
+const kHistoryMore = 'عرض المزيد';
 const kHistoryDelivered = 'تم التوصيل';
 const kHistoryFailedAfterPickup = 'فشل وارتجع';
 const kHistoryFailedBeforePickup = 'فشل قبل الاستلام';
