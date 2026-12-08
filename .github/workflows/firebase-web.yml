@@ -25,7 +25,10 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release
+      - run: flutter build web --release --web-content-hash
+      # كاش الـshell: بنستبدل الـservice worker اللي Flutter بيولّده (بيشيل نفسه)
+      # بواحد بيكاش الأصول المبنية بالـhash بس، فالتحديثات توصل في الزيارة اللي بعدها.
+      - run: cp web/offline_sw.js build/web/flutter_service_worker.js
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
