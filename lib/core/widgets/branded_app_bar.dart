@@ -6,7 +6,7 @@ PreferredSizeWidget brandedAppBar(String title, {PreferredSizeWidget? bottom}) {
     title: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset('assets/logo.png', height: 30),
+        Image.asset('assets/logo.webp', height: 30),
         const SizedBox(width: 10),
         Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
       ],

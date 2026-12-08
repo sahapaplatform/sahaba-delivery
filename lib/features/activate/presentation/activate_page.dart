@@ -70,7 +70,7 @@ class _ActivateViewState extends State<_ActivateView> {
                   // جوه القيمة، وخانات الكود بتطلع بره الشاشة. عرض أقصى ثابت بيحل الاتنين.
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Image.asset('assets/logo.png', height: 110),
+                  Image.asset('assets/logo.webp', height: 110),
                   const SizedBox(height: 16),
                   const Text(kActivateTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kInk)),
                   const SizedBox(height: 6),
