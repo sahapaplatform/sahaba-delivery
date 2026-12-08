@@ -21,6 +21,21 @@ self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
+async function pruneAgainstManifest() {
+  try {
+    const res = await fetch('/precache_manifest.json', { cache: 'no-store' });
+    if (!res.ok) return;
+    const manifest = await res.json();
+    const keep = new Set((manifest.entries || []).map((e) => new URL(e.url, self.location.origin).href));
+    const cache = await caches.open(CACHE);
+    for (const req of await cache.keys()) {
+      if (!keep.has(req.url)) await cache.delete(req);
+    }
+  } catch (e) {
+    // لو المانيفست مش متاح، بنسيب الكاش زي ما هو بدل ما نمسحه.
+  }
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     await self.clients.claim();
@@ -45,6 +60,11 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    // كل زيارة بتنضّف مدخلات النشر القديم من الكاش، فالـSW نفسه مش محتاج يتحدّث.
+    event.waitUntil(pruneAgainstManifest());
+    return;
+  }
   if (!isCacheable(url.pathname)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
