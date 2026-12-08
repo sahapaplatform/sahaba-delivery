@@ -60,6 +60,8 @@ class BalanceBoxes extends StatelessWidget {
             Text('الاستلام: ${money(p['pickup_fee'])}', style: const TextStyle(fontSize: 13)),
             Text('مسافة التسليم: ${money(p['delivery_distance'])}', style: const TextStyle(fontSize: 13)),
             Text('التسليم: ${money(p['delivery_fee'])}', style: const TextStyle(fontSize: 13)),
+            Text('$kPayPartsOrderFee: ${money(p['order_fee'])}', style: const TextStyle(fontSize: 13)),
+            Text('$kPayPartsReturnDistance: ${money(p['return_distance'])}', style: const TextStyle(fontSize: 13)),
             Text('$kPayPartsTotal: ${money(p['total'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
           ]),
         ),

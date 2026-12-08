@@ -298,6 +298,8 @@ String payPartsTitle(Object? n) {
 }
 
 const kPayPartsTotal = 'الإجمالي';
+const kPayPartsOrderFee = 'أجر الطلب';
+const kPayPartsReturnDistance = 'مسافة الرجوع';
 
 // ===== خدمة الموقع في الخلفية (أندرويد) =====
 const kKeepAliveWithOrder = 'في طلب شغال، الموقع شغال';

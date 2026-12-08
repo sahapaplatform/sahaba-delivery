@@ -9,6 +9,8 @@ import 'package:courier/core/constants/app_strings.dart';
 import 'package:courier/core/location/location_service.dart';
 import 'package:courier/features/order/domain/order_repo.dart';
 import 'package:courier/features/order/presentation/order_panel.dart';
+import 'package:courier/features/history/presentation/history_list.dart';
+import 'package:courier/features/wallet/presentation/balance_boxes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -140,5 +142,72 @@ void main() {
     gate.complete(LocationSend.sent);
     await t.pump();
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('مكونات أجر آخر ٥ طلبات مجموعها يساوي الإجمالي المعروض', (t) async {
+    // نفس رد الـAPI الحقيقي للمندوب التجريبي: ٦ مكونات مجموعها 200.00،
+    // والتطبيق كان بيعرض ٤ بس (136.68) ويحط الإجمالي 200 تحتها.
+    const parts = <String, dynamic>{
+      'n': 5,
+      'pickup_fee': '25.00',
+      'pickup_distance': '13.56',
+      'delivery_fee': '84.00',
+      'delivery_distance': '14.12',
+      'order_fee': '60.00',
+      'return_distance': '3.32',
+      'total': '200.00',
+    };
+    const balance = <String, dynamic>{
+      'order_money': 226,
+      'sahaba_fee': 843.58,
+      'courier_pay': -1070.46,
+      'net': -0.88,
+    };
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: BalanceBoxes(balance, parts: parts),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('$kPayPartsOrderFee: 60 ج'), findsOneWidget);
+    expect(find.text('$kPayPartsReturnDistance: 3.32 ج'), findsOneWidget);
+    expect(find.text('$kPayPartsTotal: 200 ج'), findsOneWidget);
+    final sum = 13.56 + 25 + 14.12 + 84 + 60 + 3.32;
+    expect(sum, closeTo(200.00, 0.001));
+    expect(find.textContaining('136.68'), findsNothing);
+  });
+
+  testWidgets('صف الطلب بياخد التاريخ من closed_at، ولو مش موجود مايتكسرش', (
+    t,
+  ) async {
+    Map<String, dynamic> row(String num, Object? closedAt) => {
+      'order_number': num,
+      'store_name': 'مطعم تجريبي',
+      'courier_fee': 59,
+      'status': 'delivered',
+      'closed_at': closedAt,
+      'courier_pay': {'kind': 'delivered', 'total': 59},
+    };
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: HistoryList(
+              preview: [row('355', '2026-12-08T01:35:45.245Z'), row('990107', null)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    // اللي عنده closed_at بيظهر جنبه اليوم والساعة، واللي من غير closed_at بيفضل رقم بس.
+    expect(find.textContaining('#355 · '), findsOneWidget);
+    expect(find.text('#990107'), findsOneWidget);
   });
 }
