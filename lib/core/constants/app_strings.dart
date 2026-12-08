@@ -21,7 +21,7 @@ const kLoadingFailed = 'مقدرناش نحمّل البيانات';
 
 // ===== التفعيل =====
 const kActivateTitle = 'تفعيل حساب المندوب';
-const kActivateSubtitle = 'اكتب رقم تليفونك والكود اللي الدعم إدّاهولك';
+const kActivateSubtitle = 'اكتب رقم تليفونك والكود اللي الدعم إدّاهولك · تحديث ٢';
 const kPhoneLabel = 'رقم التليفون';
 const kActivateBtn = 'تفعيل';
 const kForgotCodeBtn = 'نسيت الكود؟ ابعتلي كود جديد على الإيميل';
