@@ -8,6 +8,7 @@ import 'package:courier/core/location/location_service.dart';
 import 'package:courier/features/home/presentation/offer_card.dart';
 import 'package:courier/features/order/domain/order_repo.dart';
 import 'package:courier/features/order/presentation/order_panel.dart';
+import 'package:courier/features/wallet/presentation/balance_boxes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,5 +151,44 @@ void main() {
     gate.complete(LocationSend.sent);
     await t.pump();
     await t.pump(const Duration(seconds: 1));
+  });
+
+  shot('wallet pay parts sum to total', (t) async {
+    await t.binding.setSurfaceSize(const Size(412, 640));
+    t.view.physicalSize = const Size(412, 640);
+    t.view.devicePixelRatio = 1;
+    const parts = <String, dynamic>{
+      'n': 5,
+      'pickup_fee': '25.00',
+      'pickup_distance': '13.56',
+      'delivery_fee': '84.00',
+      'delivery_distance': '14.12',
+      'order_fee': '60.00',
+      'return_distance': '3.32',
+      'total': '200.00',
+    };
+    const balance = <String, dynamic>{
+      'order_money': 226,
+      'sahaba_fee': 843.58,
+      'courier_pay': -1070.46,
+      'net': -0.88,
+    };
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(12),
+            child: BalanceBoxes(balance, parts: parts),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('out/fix_wallet_parts.png'),
+    );
   });
 }
