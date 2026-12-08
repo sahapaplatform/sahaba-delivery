@@ -283,6 +283,12 @@ String deliveryDistanceLine(Object? km) {
 String orderTotalLine(String amount, String method) =>
     '$kOrderTotal: $amount · $method';
 
+const kYourExpectedPay = 'أجرك المتوقع';
+
+/// "أجرك المتوقع: من 20 ج" — أقل مبلغ مضمون للمندوب على العرض
+/// (السيرفر بيبعته في offer.pay_floor.floor_total). المبلغ بييجي جاهز من money().
+String yourPayLine(String amount) => '$kYourExpectedPay: من $amount';
+
 // ===== المحفظة =====
 const kWalletOrderMoney = 'فلوس الطلب';
 const kWalletSahabaFee = 'رسوم سحابة';
