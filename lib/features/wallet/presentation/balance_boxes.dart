@@ -41,6 +41,13 @@ class BalanceBoxes extends StatelessWidget {
         // فبيتعرض بإشارته عشان التلات صناديق تجمع بالظبط على الصافي.
         _box(kWalletYourPay, b['courier_pay']),
       ]),
+      const SizedBox(height: 8),
+      // سطر الحسبة: بيشرح إشارة «أجرك» عشان الصناديق تتقري صح من غير ما تتغير أرقامها.
+      const Text(
+        kWalletNetFormula,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 12, color: kMuted),
+      ),
       const SizedBox(height: 14),
       Container(
         width: double.infinity,

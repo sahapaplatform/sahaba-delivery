@@ -3,6 +3,7 @@
 // ورسوم سحابة، فأي عرض بياخد القيمة المطلقة بيكسر الجمع (بلّغ عنه أحمد 2026-12-08
 // على اللايف: 226 + 843.58 + 1070.46 = 2140.04 مقابل صافي −0.88).
 import 'package:courier/app/theme.dart';
+import 'package:courier/core/constants/app_strings.dart';
 import 'package:courier/features/wallet/presentation/balance_boxes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,9 @@ void main() {
     final net = num.parse('${b['net']}');
     expect(shown, closeTo(net, 0.005));
     expect(find.textContaining('0.88'), findsWidgets);
+    // سطر الحسبة ظاهر تحت الصناديق ومكتوب فيه الطرح.
+    expect(find.text(kWalletNetFormula), findsOneWidget);
+    expect(kWalletNetFormula.contains('\u2212'), isTrue);
   });
 
   testWidgets('لو الأجر موجب (المندوب عليه فلوس) الجمع برضه سليم', (t) async {
