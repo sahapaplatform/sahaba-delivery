@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/config.dart';
+import '../storage/me_cache.dart';
 import '../storage/secure_store.dart';
 import 'api_error.dart';
 
@@ -62,10 +63,22 @@ class Api {
   /// خروج: الجلسة تتمسح من الجهاز، وبعدها [onSignedOut] هو اللي بينقل الشاشة.
   static Future<void> forceLogout() async {
     token = null;
+    // كاش آخر /me بيتشال مع الجلسة: حساب تاني مايشوفش بيانات حساب قديم.
+    await clearMeCache();
     await SecureStore.deleteToken();
     // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج
     await SecureStore.deleteRtRefresh();
     onSignedOut?.call();
+  }
+
+  /// إعادة النداء مسموحة لما يكون الخطأ شبكة (مفيش رد خالص)، مش لما يكون
+  /// timeout: الـtimeout معناه السيرفر ماردش، وإعادة نفس النداء بتضاعف الانتظار
+  /// بدل ما تحل حاجة. والنداء اللي اتعمل له refresh مابيعملش إعادة شبكة تانية،
+  /// فالحد الأقصى ٣ محاولات للنداء الواحد.
+  static bool shouldRetryGet(Object error, {required bool afterRefresh}) {
+    if (afterRefresh) return false;
+    if (error is TimeoutException) return false;
+    return true;
   }
 
   static Future<dynamic> call(String method, String path,
@@ -83,12 +96,13 @@ class Api {
       };
     }
 
+    final timeout = method == 'GET' ? httpReadTimeout : httpTimeout;
     http.Response r;
     try {
-      r = await send().timeout(httpTimeout);
-    } catch (_) {
-      if (method != 'GET') rethrow;
-      r = await send().timeout(httpTimeout);
+      r = await send().timeout(timeout);
+    } catch (e) {
+      if (method != 'GET' || !shouldRetryGet(e, afterRefresh: retried)) rethrow;
+      r = await send().timeout(timeout);
     }
     if (r.statusCode == 401 && auth && token != null && !retried) {
       if (await _refresh()) return call(method, path, body: body, auth: auth, retried: true);

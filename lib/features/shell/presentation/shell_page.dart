@@ -11,6 +11,7 @@ import '../../home/presentation/availability_switch.dart';
 import '../../home/presentation/debt_banner.dart';
 import '../../home/presentation/home_tab.dart';
 import '../../home/presentation/location_banner.dart';
+import '../../home/presentation/stale_banner.dart';
 import '../../home/state/home_cubit.dart';
 import '../../order/domain/order_repo.dart';
 import '../../order/presentation/order_panel.dart';
@@ -22,6 +23,9 @@ class ShellPage extends StatelessWidget {
   /// داتا جاهزة للعرض في لقطات الشاشة بدون سيرفر.
   final Map<String, dynamic>? previewMe;
 
+  /// الـ[previewMe] داتا محفوظة (كاش) مش رد حي: تتعلّم «بيتحدّث…» والأكشن مقفول.
+  final bool previewIsStale;
+
   /// بيتحقن fake في الاختبارات.
   final CourierRepo? courierRepo;
   final HistoryRepo? historyRepo;
@@ -30,6 +34,7 @@ class ShellPage extends StatelessWidget {
   const ShellPage({
     super.key,
     this.previewMe,
+    this.previewIsStale = false,
     this.courierRepo,
     this.historyRepo,
     this.orderRepo,
@@ -39,7 +44,11 @@ class ShellPage extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(
-        create: (_) => HomeCubit(repo: courierRepo, preview: previewMe),
+        create: (_) => HomeCubit(
+          repo: courierRepo,
+          preview: previewMe,
+          previewIsStale: previewIsStale,
+        ),
       ),
       BlocProvider(create: (_) => ShellCubit()),
     ],
@@ -132,8 +141,9 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
             if (m != null && tab == 0)
               AvailabilitySwitch(
                 available: st.available,
-                locked: st.busy || st.order != null || st.offer != null,
-                busy: st.busy,
+                locked:
+                    st.busy || st.stale || st.order != null || st.offer != null,
+                busy: st.busy || st.stale,
                 onChanged: home.toggleAvailable,
                 onLockedTap: () {
                   final sm = ScaffoldMessenger.of(context);
@@ -223,6 +233,10 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
               )
             : Column(
                 children: [
+                  // البيانات المعروضة من الكاش: تتعلّم، والأكشن يفضل مقفول.
+                  // الشريط الكامل في الرئيسية بس (هي اللي فيها الأزرار)؛ المحفظة
+                  // عليها علامة صغيرة جنب الأرقام نفسها.
+                  if (st.stale && tab == 0) const StaleBanner(),
                   // شريط المديونية فوق أي حاجة في الرئيسية: بيبان حتى وهو معاه طلب،
                   // لأن الطلب بيملأ الشاشة وبيتخطى تاب الرئيسية.
                   if (tab == 0 && st.debtBlocked)
@@ -260,13 +274,31 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
                 ),
               ),
             Expanded(
-              child: OrderPanel(
-                key: panelKey,
-                order: order,
-                repo: widget.orderRepo,
-                onChanged: context.read<HomeCubit>().load,
+              // طلب من كاش: بنعرضه، بس أزرار التسليم/الاستلام/التأكيد مقفولة
+              // لحد أول رد حي من السيرفر.
+              child: AbsorbPointer(
+                absorbing: st.stale,
+                child: Opacity(
+                  // مقفول يعني مقفول في الشكل كمان: الزر الباهت أوضح من زر
+                  // بيتضغط ومفيش حاجة بتحصل.
+                  opacity: st.stale ? 0.55 : 1,
+                  child: OrderPanel(
+                    key: panelKey,
+                    order: order,
+                    repo: widget.orderRepo,
+                    onChanged: context.read<HomeCubit>().load,
+                  ),
+                ),
               ),
             ),
+            if (st.stale)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  kActionsLocked,
+                  style: TextStyle(fontSize: 11, color: kMuted),
+                ),
+              ),
           ],
         ),
       );

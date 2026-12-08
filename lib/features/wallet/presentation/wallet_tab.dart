@@ -6,6 +6,7 @@ import '../../../core/widgets/section_head.dart';
 import '../../history/domain/history_repo.dart';
 import '../../history/presentation/history_list.dart';
 import 'balance_boxes.dart';
+import '../../home/presentation/stale_banner.dart';
 import '../../home/state/home_cubit.dart';
 
 /// تاب المحفظة: التلات صناديق والصافي، وبعدهم الطلبات السابقة.
@@ -34,6 +35,15 @@ class WalletTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // أرقام المحفظة من كاش: تتعلّم إنها قديمة لحد ما التحديث يوصل.
+        if (st.stale)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StaleBanner(compact: true),
+            ),
+          ),
         const SectionHead(kHeadWallet),
         BalanceBoxes(balance, parts: parts),
         const SectionHead(kHeadHistory),

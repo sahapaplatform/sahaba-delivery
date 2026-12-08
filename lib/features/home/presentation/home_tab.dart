@@ -36,7 +36,7 @@ class HomeTab extends StatelessWidget {
           OfferCard(
             offer: offer,
             skew: st.skew,
-            busy: st.busy,
+            busy: st.busy || st.stale,
             onAction: cubit.offerAction,
           ),
         ],
