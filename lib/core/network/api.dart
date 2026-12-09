@@ -53,6 +53,13 @@ class Api {
     }
   }
 
+  /// تجديد صامت: بيتنداه الجذر عند فتح التطبيق والرجوع من الخلفية.
+  /// مابيسجّلش خروج ومابيرميش لو فشل — التعامل مع الفشل بيفضل على أول 401 في أي نداء.
+  static Future<void> refreshQuietly() async {
+    if (token == null) return;
+    await _refresh();
+  }
+
   static Future<void> saveToken(String t) async {
     token = t;
     // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
@@ -110,7 +117,11 @@ class Api {
       throw ApiError('UNAUTHENTICATED');
     }
     final j = r.body.isEmpty ? {} : jsonDecode(r.body);
-    if (r.statusCode >= 400) throw ApiError(j is Map ? '${j['error'] ?? 'ERROR'}' : 'ERROR');
+    if (r.statusCode >= 400) {
+      // reason جانب الكود بيقول للمندوب يعمل إيه (جلسة خلصت / كود اتغير / حساب موقوف).
+      final reason = j is Map && j['reason'] is String ? j['reason'] as String : null;
+      throw ApiError(j is Map ? '${j['error'] ?? 'ERROR'}' : 'ERROR', reason: reason);
+    }
     return j;
   }
 }

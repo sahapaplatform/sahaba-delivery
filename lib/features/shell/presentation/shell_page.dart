@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/network/api.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../account/presentation/account_tab.dart';
@@ -89,6 +92,8 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState s) {
     final cubit = context.read<HomeCubit>();
     if (s == AppLifecycleState.resumed) {
+      // جلسة أطول بدري: التجديد مش مستني 401 (بند انتهاء جلسة المندوب 2026-12-09).
+      unawaited(Api.refreshQuietly());
       cubit.onResumed();
     } else {
       cubit.onPaused();
