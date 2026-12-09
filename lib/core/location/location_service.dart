@@ -98,3 +98,18 @@ Future<bool> openAppSettingsPage() async {
     return false;
   }
 }
+
+/// موقع «سريع» للعمليات اللي السيرفر بيقبلها من غيره (كود الاستلام/التسليم).
+///
+/// قرار 2026-12-08: كود الاستلام أو التسليم المطابق هو الإثبات، والموقع إشارة
+/// للمشرف مش شرط. فمينفعش نستنى الـGPS: [currentPosition] ممكن تقعد ~٣٥ ثانية
+/// (١٥ دقة عالية + ٢٠ متوسطة) والمندوب شايف زرار ميت. هنا بناخد آخر موقع معروف
+/// فورًا، ولو مفيش بنبعت من غيره — نبضة الموقع الدورية هي اللي بتحافظ على
+/// last_location_at طازة.
+Future<Position?> quickPosition() async {
+  try {
+    return await Geolocator.getLastKnownPosition();
+  } catch (_) {
+    return null;
+  }
+}

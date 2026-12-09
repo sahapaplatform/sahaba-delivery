@@ -151,7 +151,12 @@ void main() {
         reason: 'لازم نافذة اختيار السبب ترجع بدل ما الطلب يضيع');
 
     await t.tap(find.text(kFailReasonLabels['customer_refused']!));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    // قراية الموقع قبل الكود بقت أسرع (quickPosition بدل currentPosition)، فالتوقيت
+    // الثابت مكانش بيلحق النداء التاني. بنستنى وصول النداء نفسه بدل ما نخمّن مدة.
+    for (var i = 0; i < 20 && repo.failCalls < 2; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
     await t.pumpAndSettle();
 
     expect(repo.failCalls, 2);
