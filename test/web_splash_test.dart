@@ -83,7 +83,7 @@ Set<int> _cmapOf(String path) {
 String _splashMarkup(String html) {
   final start = html.indexOf('<div id="boot-splash"');
   expect(start, greaterThan(0), reason: 'مفيش عنصر شاشة التحميل');
-  final end = html.indexOf('</div>', html.indexOf('class="label"'));
+  final end = html.indexOf('<!-- نهاية شاشة التحميل -->');
   expect(end, greaterThan(start), reason: 'شاشة التحميل ملهاش نهاية واضحة');
   return html.substring(start, end);
 }
@@ -122,6 +122,59 @@ void main() {
       html.contains("querySelector('flutter-view')"),
       isTrue,
       reason: 'مفيش شبكة أمان بتشيل الشاشة لو الحدث مش وصل',
+    );
+  });
+
+  test('في مهلة على التهيئة، وبعدها رسالة خطأ بالعربي وزر إعادة محاولة', () {
+    final html = file.readAsStringSync();
+
+    // عطل: الملفات نزلت 200 بس المحرك مابصمش أي طبقة رسم (flt-glass-pane = 0)،
+    // والشاشة فضلت «جاري التحميل» للأبد من غير رسالة ولا إعادة محاولة.
+    expect(
+      html.contains('TIMEOUT_MS'),
+      isTrue,
+      reason: 'مفيش مهلة على التهيئة — الشاشة ممكن تفضل «جاري التحميل» للأبد',
+    );
+    final timeout = RegExp(r'TIMEOUT_MS\s*=\s*(\d+)').firstMatch(html);
+    expect(timeout, isNotNull, reason: 'قيمة المهلة مش موجودة في السكربت');
+    final ms = int.parse(timeout!.group(1)!);
+    expect(ms, greaterThanOrEqualTo(20000), reason: 'المهلة أقصر من ٢٠ ثانية');
+    expect(ms, lessThanOrEqualTo(30000), reason: 'المهلة أطول من ٣٠ ثانية');
+
+    expect(
+      html.contains("querySelector('flt-glass-pane')"),
+      isTrue,
+      reason: 'المهلة لازم تتأكد إن المحرك ركّب طبقة رسم (flt-glass-pane)',
+    );
+    expect(
+      html.contains("getElementById('boot-error')"),
+      isTrue,
+      reason: 'مفيش عنصر رسالة الخطأ',
+    );
+    expect(
+      html.contains('التطبيق مافتحش'),
+      isTrue,
+      reason: 'رسالة الخطأ مش بالعربي/مش موجودة',
+    );
+    expect(
+      html.contains('حاول تاني'),
+      isTrue,
+      reason: 'مفيش زر إعادة المحاولة',
+    );
+    expect(
+      html.contains("addEventListener('click'"),
+      isTrue,
+      reason: 'زر إعادة المحاولة مالوش مستمع',
+    );
+    expect(
+      html.contains('window.location.reload()'),
+      isTrue,
+      reason: 'زر إعادة المحاولة مش بيعيد تحميل الصفحة',
+    );
+    expect(
+      html.contains("console.error('[boot] engine_mount_timeout'"),
+      isTrue,
+      reason: 'الحدث مش بيتسجّل في اللوج — مش هعرف يتكرر قد إيه',
     );
   });
 
