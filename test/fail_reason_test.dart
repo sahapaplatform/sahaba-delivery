@@ -104,6 +104,8 @@ void main() {
     expect(find.text(kFailReasonTitle), findsOneWidget);
 
     await t.tap(find.text(kFailReasonLabels['wrong_address']!));
+    // النداء بيعدي على قراية الموقع (قناة بلوجن) قبل ما يوصل للسيرفر، زي باقي الاختبارات.
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
     await t.pumpAndSettle();
 
     expect(repo.failCalls, 1);
@@ -118,6 +120,7 @@ void main() {
     unawaited(key.currentState!.fail());
     await t.pumpAndSettle();
     await t.tap(find.text(kCancel).last);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
     await t.pumpAndSettle();
 
     expect(repo.failCalls, 0);
