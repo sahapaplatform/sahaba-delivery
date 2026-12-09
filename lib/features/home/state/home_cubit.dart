@@ -216,6 +216,8 @@ class HomeCubit extends Cubit<HomeState> {
     await load();
     if (isClosed) return;
     startPolling();
+    // أول فتحة: لو كان متاح قبل ما يقفل التطبيق، موقعه على السيرفر بايت — نبضة فورًا.
+    await pingLocationOnForeground();
   }
 
   void startPolling() {
@@ -251,6 +253,18 @@ class HomeCubit extends Cubit<HomeState> {
     await load();
     if (isClosed) return;
     startPolling();
+    await pingLocationOnForeground();
+  }
+
+  /// نبضة موقع واحدة لما التطبيق يفتح أو يرجع للمقدمة وهو متاح.
+  ///
+  /// التوزيع فى السيرفر بيشترط آخر نقطة أحدث من ١٠ دقايق. من غير النبضة دى، المندوب
+  /// اللى فاتح التطبيق ومتاح من غير طلب بيستنى دورة الـ٣٠٠ ثانية قبل ما السيرفر
+  /// يشوفه، وأكتر لو التطبيق كان مقفول. النبضة بتخلى «متاح» معناها إنه متاح دلوقتى.
+  /// وهو معاه طلب مفيش داعى: [syncLocationTimer] بيبعت فورًا فى الحالة دى.
+  Future<void> pingLocationOnForeground() async {
+    if (isClosed || state.order != null || !state.available) return;
+    await sendLocationNow();
   }
 
   /// التطبيق راح للخلفية: العروض بتوصل بالـpush، فمفيش داعي نسأل.
