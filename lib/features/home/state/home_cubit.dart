@@ -23,6 +23,7 @@ class HomeState extends Equatable {
     this.loading = false,
     this.error,
     this.locWarn = false,
+    this.locDenied = false,
     this.busy = false,
     this.skew = Duration.zero,
     this.tick = 0,
@@ -37,6 +38,10 @@ class HomeState extends Equatable {
 
   /// متاح على السيرفر بس الموقع مش شغال: بنفضل متاح ونحذّر بدل ما نصفّر الحالة.
   final bool locWarn;
+
+  /// إذن الموقع مقفول نهائيًا من النظام (deniedForever): مفيش دايلوج إذن هيظهر
+  /// تاني، فإعادة المحاولة لوحدها مش هتصلّح حاجة والمندوب لازم يفتح الإعدادات.
+  final bool locDenied;
   final bool busy;
 
   /// فرق ساعة السيرفر عن ساعة الموبايل (عداد العرض بيتحسب بيه).
@@ -83,6 +88,7 @@ class HomeState extends Equatable {
     String? error,
     bool clearError = false,
     bool? locWarn,
+    bool? locDenied,
     bool? busy,
     Duration? skew,
     int? tick,
@@ -94,6 +100,7 @@ class HomeState extends Equatable {
     loading: loading ?? this.loading,
     error: clearError ? null : (error ?? this.error),
     locWarn: locWarn ?? this.locWarn,
+    locDenied: locDenied ?? this.locDenied,
     busy: busy ?? this.busy,
     skew: skew ?? this.skew,
     tick: tick ?? this.tick,
@@ -107,6 +114,7 @@ class HomeState extends Equatable {
     loading,
     error,
     locWarn,
+    locDenied,
     busy,
     skew,
     tick,
@@ -162,6 +170,10 @@ class HomeCubit extends Cubit<HomeState> {
   /// تسجيل الموقع — بيتحقن fake في الاختبارات.
   final Future<LocationSend> Function() _sendLocation;
 
+  /// هل إذن الموقع مقفول نهائيًا، وفتح إعدادات النظام — بيتحقنوا fake في الاختبارات.
+  final Future<bool> Function() _permissionBlocked;
+  final Future<bool> Function() _openAppSettings;
+
   /// إعادة محاولة واحدة سريعة لما السيرفر يرفض النقطة.
   Timer? _locRetry;
 
@@ -169,10 +181,14 @@ class HomeCubit extends Cubit<HomeState> {
     CourierRepo? repo,
     Map<String, dynamic>? preview,
     Future<LocationSend> Function()? sendLocationFn,
+    Future<bool> Function()? permissionBlockedFn,
+    Future<bool> Function()? openSettingsFn,
     bool? autoStart,
     bool previewIsStale = false,
   }) : _repo = repo ?? const ApiCourierRepo(),
        _sendLocation = sendLocationFn ?? sendLocation,
+       _permissionBlocked = permissionBlockedFn ?? locationPermissionBlocked,
+       _openAppSettings = openSettingsFn ?? openAppSettingsPage,
        _autoStart = autoStart ?? (preview == null),
        super(HomeState(me: preview, stale: preview != null && previewIsStale)) {
     if (_autoStart) start();
@@ -372,9 +388,13 @@ class HomeCubit extends Cubit<HomeState> {
   /// بيبلّغ المندوب ويعيد المحاولة بعد شوية (بدل ما يفضل فاكر إن موقعه اتسجل).
   Future<void> sendLocationNow() async {
     final res = await _sendLocation();
+    // الإذن المقفول نهائيًا هو الفرق بين «جرّب تاني» و«افتح الإعدادات».
+    final denied = res.ok ? false : await _permissionBlocked();
     if (isClosed) return;
     if (res.ok) {
-      if (state.locWarn) emit(state.copy(locWarn: false));
+      if (state.locWarn || state.locDenied) {
+        emit(state.copy(locWarn: false, locDenied: false));
+      }
       return;
     }
     // الرفض ومفيش-قراية الاتنين معناهم إن آخر نقطة على السيرفر بايتة. قبل كده
@@ -383,6 +403,7 @@ class HomeCubit extends Cubit<HomeState> {
     emit(
       state.copy(
         locWarn: true,
+        locDenied: denied,
         toast: res == LocationSend.rejected
             ? kLocationRejected
             : kLocationStopped,
@@ -392,6 +413,12 @@ class HomeCubit extends Cubit<HomeState> {
     _locRetry = Timer(const Duration(seconds: 20), () {
       if (!isClosed) sendLocationNow();
     });
+  }
+
+  /// المندوب محتاج يفعّل إذن الموقع من إعدادات النظام: النظام مش هيعرض دايلوج
+  /// الإذن تاني بعد الرفض النهائي، فده المسار الوحيد.
+  Future<void> openLocationSettings() async {
+    await _openAppSettings();
   }
 
   /// أندرويد: ستريم موقع في خدمة أمامية بيخلّي التطبيق (والتسجيل) شغال والشاشة مقفولة.
@@ -429,10 +456,12 @@ class HomeCubit extends Cubit<HomeState> {
       await _repo.setAvailable(v);
       if (v) {
         final res = await _sendLocation();
+        final denied = res.ok ? false : await _permissionBlocked();
         if (isClosed) return;
         emit(
           state.copy(
             locWarn: !res.ok,
+            locDenied: denied,
             toast: res.ok
                 ? null
                 : (res == LocationSend.rejected
@@ -442,7 +471,7 @@ class HomeCubit extends Cubit<HomeState> {
           ),
         );
       } else if (!isClosed) {
-        emit(state.copy(locWarn: false));
+        emit(state.copy(locWarn: false, locDenied: false));
       }
       await load();
     } catch (e) {
