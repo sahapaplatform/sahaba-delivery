@@ -14,6 +14,9 @@ Future<void> main() async {
   FlutterError.onError = (d) => debugPrint('flutter error: ${d.exceptionAsString()}');
   await SecureStore.migrateFromPrefs();
   Api.token = await SecureStore.readToken();
+  // تجديد بدري: كان التجديد بيحصل بعد أول 401 بس، فمندوب قفل التطبيق مدة كان بيرجع
+  // يلاقي نفسه بره. التجديد هنا صامت ومابيسجّلش خروج لو فشل.
+  unawaited(Api.refreshQuietly());
   runApp(const CourierApp());
   // أول فريم مش بيستنى فايربيز.
   unawaited(() async {

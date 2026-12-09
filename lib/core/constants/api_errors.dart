@@ -17,3 +17,11 @@ const apiErrorsAr = {
   // السيرفر رفض قبول الطلب لأن رصيد المندوب تحت −٥٠٠. الجلسة سليمة.
   'COURIER_DEBT_LIMIT': kDebtBlocked,
 };
+
+/// reason (من السيرفر) -> رسالة. الكود بيفضل UNAUTHENTICATED زي ما هو.
+const sessionReasonAr = {
+  'session_expired': kSessionExpiredBody,
+  'code_rotated': kSessionCodeRotated,
+  'courier_inactive': kSessionCourierInactive,
+  'session_invalid': kSessionInvalid,
+};
