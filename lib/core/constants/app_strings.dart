@@ -283,6 +283,10 @@ String deliveryDistanceLine(Object? km) {
 String orderTotalLine(String amount, String method) =>
     '$kOrderTotal: $amount · $method';
 
+/// "أجرك المتوقع: من 20 ج" — أقل مبلغ مضمون للمندوب على العرض
+/// (السيرفر بيبعته في offer.pay_floor.floor_total). المبلغ بييجي جاهز من money().
+String yourPayLine(String amount) => '$kYourExpectedPay: من $amount';
+
 // ===== المحفظة =====
 const kWalletOrderMoney = 'فلوس الطلب';
 const kWalletSahabaFee = 'رسوم سحابة';
@@ -298,7 +302,7 @@ String walletNet(String line) => 'الصافي: $line';
 
 /// سطر الحسبة تحت الصناديق: بيوضّح إشارة الأجر عشان المندوب يجمع بنفسه ويطلع على الصافي.
 const kWalletNetFormula =
-    'الصافي = $kWalletOrderMoney + $kWalletSahabaFee − $kWalletYourPay';
+    'الصافي = $kWalletOrderMoney + $kWalletSahabaFee + $kWalletYourPay';
 
 /// "مكونات أجر آخر 5 طلبات" (ومفرد لو طلب واحد).
 String payPartsTitle(Object? n) {

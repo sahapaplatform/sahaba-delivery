@@ -20,6 +20,11 @@ class OfferCard extends StatelessWidget {
     final mm = (left ~/ 60).toString();
     final ss = (left % 60).toString().padLeft(2, '0');
     final dead = busy || left == 0;
+    // أجر المندوب المتوقع على العرض: أقل مبلغ مضمون من السيرفر (offer.pay_floor.floor_total).
+    // لو الرقم مش موجود أو صفر السطر مابيظهرش خالص، مش بنطبع "من 0 ج".
+    final floorRaw = offer['pay_floor'] is Map ? (offer['pay_floor'] as Map)['floor_total'] : null;
+    final floorNum = num.tryParse('${floorRaw ?? ''}');
+    final payLine = (floorNum != null && floorNum > 0) ? yourPayLine(money(floorNum)) : null;
     return Card(
       color: kBrandTint,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBrand, width: 1.5)),
@@ -37,6 +42,11 @@ class OfferCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(deliveryDistanceLine(offer['delivery_distance_km'])),
           Text(orderTotalLine(money(offer['total']), offer['payment_method'] == 'cash' ? kPaymentCash : kPaymentPaid)),
+          if (payLine != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(payLine, style: const TextStyle(fontWeight: FontWeight.w800, color: kBrand)),
+            ),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
