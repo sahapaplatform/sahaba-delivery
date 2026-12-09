@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:courier/core/constants/app_strings.dart';
+import 'package:courier/core/network/api_error.dart';
 import 'package:courier/features/order/domain/order_repo.dart';
 import 'package:courier/features/order/presentation/order_panel.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeRepo implements OrderRepo {
   String? reason;
   int failCalls = 0;
+
+  /// أكواد أخطاء السيرفر بالترتيب: كل نداء فشل بياخد واحد ويرميه، وبعدها بينجح.
+  final List<String> errors;
+  _FakeRepo({this.errors = const []});
 
   @override
   Future<Map<String, dynamic>> verify(String id, String purpose, String code,
@@ -27,6 +32,7 @@ class _FakeRepo implements OrderRepo {
   Future<void> fail(String id, String reason, {double? lat, double? lng}) async {
     failCalls++;
     this.reason = reason;
+    if (failCalls <= errors.length) throw ApiError(errors[failCalls - 1]);
   }
 
   @override
@@ -68,13 +74,14 @@ Map<String, dynamic> _order() => {
       },
     };
 
-Future<GlobalKey<OrderPanelState>> _pump(WidgetTester t, OrderRepo repo) async {
+Future<GlobalKey<OrderPanelState>> _pump(WidgetTester t, OrderRepo repo,
+    {Future<void> Function()? onChanged}) async {
   SharedPreferences.setMockInitialValues({});
   final key = GlobalKey<OrderPanelState>();
   await t.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: OrderPanel(key: key, order: _order(), onChanged: () async {}, repo: repo),
+        body: OrderPanel(key: key, order: _order(), onChanged: onChanged ?? () async {}, repo: repo),
       ),
     ),
   );
@@ -124,5 +131,52 @@ void main() {
     await t.pumpAndSettle();
 
     expect(repo.failCalls, 0);
+  });
+
+  testWidgets('السيرفر رفض السبب: نافذة الاختيار بترجع والرسالة بتشرح السبب',
+      (t) async {
+    final repo = _FakeRepo(errors: ['FAIL_REASON_REQUIRED']);
+    final key = await _pump(t, repo);
+
+    unawaited(key.currentState!.fail());
+    await t.pumpAndSettle();
+    await t.tap(find.text(kFailReasonLabels['wrong_address']!));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    await t.pumpAndSettle();
+
+    expect(repo.failCalls, 1);
+    expect(find.text(kFailReasonRequired), findsOneWidget,
+        reason: 'المندوب لازم يعرف إن السبب اترفض');
+    expect(find.text(kFailReasonTitle), findsOneWidget,
+        reason: 'لازم نافذة اختيار السبب ترجع بدل ما الطلب يضيع');
+
+    await t.tap(find.text(kFailReasonLabels['customer_refused']!));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    await t.pumpAndSettle();
+
+    expect(repo.failCalls, 2);
+    expect(repo.reason, 'customer_refused',
+        reason: 'السبب التاني اللي المندوب اختاره هو اللي يروح للسيرفر');
+    expect(find.text(kFailReasonTitle), findsNothing);
+  });
+
+  testWidgets('الطلب مش قابل للفشل: رسالة واضحة وتحديث الشل من غير نافذة تانية',
+      (t) async {
+    final repo = _FakeRepo(errors: ['INVALID_STATUS_TRANSITION']);
+    var refreshes = 0;
+    final key = await _pump(t, repo, onChanged: () async => refreshes++);
+
+    unawaited(key.currentState!.fail());
+    await t.pumpAndSettle();
+    await t.tap(find.text(kFailReasonLabels['wrong_address']!));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    await t.pumpAndSettle();
+
+    expect(repo.failCalls, 1);
+    expect(find.text(kFailNotAllowed), findsOneWidget);
+    expect(refreshes, 1,
+        reason: 'الشل لازم يعيد جلب الطلب عشان الشاشة تتفق مع السيرفر');
+    expect(find.text(kFailReasonTitle), findsNothing,
+        reason: 'مفيش لازمة نعيد الاختيار والطلب مش في حالة تسمح بالفشل');
   });
 }

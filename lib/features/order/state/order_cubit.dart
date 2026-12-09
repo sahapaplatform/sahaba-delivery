@@ -31,6 +31,21 @@ class OrderState extends Equatable {
 
 /// منطق الطلب: كود الاستلام والتسليم، الإرجاع، الفشل، ومشكلة التاجر.
 /// كل نداءات السيرفر من هنا؛ البانل بيرسم [OrderState] بس.
+/// نتيجة محاولة طلب الفشل — الشاشة بتتصرف على أساسها.
+enum FailOutcome {
+  /// اتبعت للدعم.
+  sent,
+
+  /// السيرفر عايز سبب مقبول (نسخة قديمة أو سبب مرفوض): نعيد الاختيار.
+  reasonRequired,
+
+  /// الطلب مش قابل للفشل دلوقتي (اتسلّم/اتلغى): الشاشة اتحدّثت والرسالة واضحة.
+  notAllowed,
+
+  /// فشل لأي سبب تاني، والرسالة معروضة في البانل.
+  failed,
+}
+
 class OrderCubit extends Cubit<OrderState> {
   final OrderRepo _repo;
 
@@ -203,16 +218,36 @@ class OrderCubit extends Cubit<OrderState> {
   }
 
   /// طلب فشل للدعم بالسبب اللي المندوب اختاره ([reason] من [failReasons]).
-  Future<void> fail(String reason) async {
-    if (state.busy) return;
+  /// بترجع [FailOutcome] عشان الشاشة تعرف تعيد الاختيار أو تسيب الرسالة بس.
+  Future<FailOutcome> fail(String reason) async {
+    if (state.busy) return FailOutcome.failed;
     emit(_copy(busy: true, clearMessage: true));
     try {
       final pos = await currentPosition();
       await _repo.fail(_id, reason, lat: pos?.latitude, lng: pos?.longitude);
-      emit(_copy(busy: false, info: kFailSent));
+      if (!isClosed) emit(_copy(busy: false, info: kFailSent));
       await onChanged?.call();
+      return FailOutcome.sent;
+    } on ApiError catch (e) {
+      if (isClosed) return FailOutcome.failed;
+      // السيرفر رفض من غير سبب مقبول: سبب مش في القايمة أو نسخة قديمة.
+      if (e.code == 'FAIL_REASON_REQUIRED') {
+        emit(_copy(busy: false, message: kFailReasonRequired));
+        return FailOutcome.reasonRequired;
+      }
+      // الطلب اتسلّم أو اتلغى أو مش في حالة تسمح بالفشل: نحدّث الشاشة.
+      if (e.code == 'INVALID_STATUS_TRANSITION') {
+        emit(_copy(busy: false, message: kFailNotAllowed));
+        await onChanged?.call();
+        return FailOutcome.notAllowed;
+      }
+      emit(_copy(busy: false, message: errText(e)));
+      return e.code == 'INVALID_REQUEST'
+          ? FailOutcome.reasonRequired
+          : FailOutcome.failed;
     } catch (e) {
       if (!isClosed) emit(_copy(busy: false, message: errText(e)));
+      return FailOutcome.failed;
     }
   }
 

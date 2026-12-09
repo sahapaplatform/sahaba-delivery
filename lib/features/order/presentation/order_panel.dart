@@ -67,30 +67,40 @@ class OrderPanelState extends State<OrderPanel> {
   /// والسبب الناقص بيحمّل تكلفة الطلب على الشركة.
   Future<void> fail() async {
     if (_cubit.state.busy) return;
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text(kFailReasonTitle),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(kFailBody),
-          ),
-          for (final r in failReasons)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, r),
-              child: Text(kFailReasonLabels[r] ?? r),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(c),
-            child: const Text(kCancel),
-          ),
-        ],
-      ),
-    );
+    var reason = await _pickFailReason();
     if (reason == null || !mounted) return;
-    await _cubit.fail(reason);
+    var outcome = await _cubit.fail(reason);
+    // السيرفر ممكن يرفض السبب (سبب مش في القايمة أو نسخة قديمة من التطبيق):
+    // منسيبش المندوب من غير تفسير — بنعيد الاختيار، والرسالة في البانل بتقول ليه.
+    while (outcome == FailOutcome.reasonRequired && mounted) {
+      reason = await _pickFailReason();
+      if (reason == null || !mounted) return;
+      outcome = await _cubit.fail(reason);
+    }
   }
+
+  /// نافذة اختيار السبب. بترجع كود السبب، أو null لو المندوب قفل.
+  Future<String?> _pickFailReason() => showDialog<String>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: const Text(kFailReasonTitle),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(kFailBody),
+            ),
+            for (final r in failReasons)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, r),
+                child: Text(kFailReasonLabels[r] ?? r),
+              ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c),
+              child: const Text(kCancel),
+            ),
+          ],
+        ),
+      );
 
   /// مشكلة عند التاجر (مقفول، مش جاهز...): تبلّغ الدعم.
   Future<void> storeProblem() async {
