@@ -16,6 +16,10 @@ class Api {
   static const base = apiBase;
   static String? token;
 
+  /// سبب خروج الجلسة اللي السيرفر بعته (reason) في آخر 401، لو كان معروف.
+  /// بيقراه الجذر عشان يعرض رسالة السبب بدل النص العام. null = مفيش سبب.
+  static String? signOutReason;
+
   /// بيتنادى لما الجلسة تخلص ومفيش تجديد. main بيربطه مرة واحدة.
   static void Function()? onSignedOut;
 
@@ -68,7 +72,9 @@ class Api {
   }
 
   /// خروج: الجلسة تتمسح من الجهاز، وبعدها [onSignedOut] هو اللي بينقل الشاشة.
-  static Future<void> forceLogout() async {
+  /// [reason] هو سبب الرفض من السيرفر لو كان معروف — خروج المستخدم بنفسه مابيبعتش سبب.
+  static Future<void> forceLogout({String? reason}) async {
+    signOutReason = reason;
     token = null;
     // كاش آخر /me بيتشال مع الجلسة: حساب تاني مايشوفش بيانات حساب قديم.
     await clearMeCache();
@@ -86,6 +92,17 @@ class Api {
     if (afterRefresh) return false;
     if (error is TimeoutException) return false;
     return true;
+  }
+
+  /// reason من جسم الرد لو موجود، من غير ما نرمي لو الجسم مش JSON.
+  static String? _reasonOf(http.Response r) {
+    if (r.body.isEmpty) return null;
+    try {
+      final j = jsonDecode(r.body);
+      return j is Map && j['reason'] is String ? j['reason'] as String : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<dynamic> call(String method, String path,
@@ -113,8 +130,10 @@ class Api {
     }
     if (r.statusCode == 401 && auth && token != null && !retried) {
       if (await _refresh()) return call(method, path, body: body, auth: auth, retried: true);
-      await forceLogout();
-      throw ApiError('UNAUTHENTICATED');
+      // سبب الرفض جانب الكود: بيقول للمندوب يعمل إيه (جلسة خلصت / كود اتغير / حساب موقوف).
+      final reason = _reasonOf(r);
+      await forceLogout(reason: reason);
+      throw ApiError('UNAUTHENTICATED', reason: reason);
     }
     final j = r.body.isEmpty ? {} : jsonDecode(r.body);
     if (r.statusCode >= 400) {
