@@ -1,25 +1,11 @@
 // قرار أحمد ٩ ديسمبر ٢٠٢٦: بانل الطلب الحالي يعرض أجر المندوب كرقم إجمالي واحد بس،
 // قبل القبول وبعده. التفصيل بأربع بنود مكانه صفحة تفاصيل الطلب في السجل والمحفظة.
 import 'package:courier/core/constants/app_strings.dart';
-import 'package:courier/features/order/domain/order_repo.dart';
 import 'package:courier/features/order/presentation/order_panel.dart';
 import 'package:courier/features/order/presentation/pay_block.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class _FakeRepo implements OrderRepo {
-  @override
-  Future<Map<String, dynamic>> verify(String id, String purpose, String code,
-          {double? lat, double? lng}) async =>
-      {'ok': true};
-  @override
-  Future<Map<String, dynamic>> returnOrder(String id, String code) async => {'ok': true};
-  @override
-  Future<void> fail(String id, String reason, {double? lat, double? lng}) async {}
-  @override
-  Future<void> storeProblem(String id, String note) async {}
-}
 
 Map<String, dynamic> _pay() => {
       'parts': {
@@ -70,7 +56,7 @@ Future<void> _pump(WidgetTester t, Map<String, dynamic> o) async {
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1.0;
   await t.pumpWidget(MaterialApp(
-    home: Scaffold(body: SingleChildScrollView(child: OrderPanel(order: o, onChanged: () async {}, repo: _FakeRepo()))),
+    home: Scaffold(body: SingleChildScrollView(child: OrderPanel(order: o, onChanged: () async {}))),
   ));
   await t.pump(const Duration(milliseconds: 200));
 }
