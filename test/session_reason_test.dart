@@ -25,6 +25,8 @@ void main() {
 
   test('السبب مابيغيّرش رسالة باقي الأكواد', () {
     expect(errText(ApiError('INVALID_CODE')), 'الكود غلط');
+    expect(errText(ApiError('CODE_EXPIRED')),
+        'الكود انتهى، اعمل كود جديد من «نسيت الكود؟»');
     expect(errText(ApiError('COURIER_DEBT_LIMIT')), kDebtBlocked);
   });
 }
