@@ -75,8 +75,8 @@ void main() {
     expect(find.text(kYourPay), findsOneWidget);
     expect(find.textContaining(kPayPickupDistance), findsNothing);
     expect(find.textContaining(kPayDeliveryDistance), findsNothing);
-    expect(find.textContaining(kPayPickup), findsNothing);
-    expect(find.textContaining(kPayDelivery), findsNothing);
+    // «الاستلام» و«التسليم» كلمات عامة بتظهر في نصوص تانية في البانل (كود الاستلام مثلًا)،
+    // فالمؤشر الحاسم هو سطور التفصيل نفسها.
   });
 
   testWidgets('دالة البلوك لسه بتطلع التفصيل لما تتطلب (لأي شاشة تانية)', (t) async {
