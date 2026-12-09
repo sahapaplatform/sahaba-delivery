@@ -352,8 +352,8 @@ class OrderPanelState extends State<OrderPanel> {
             ),
             bg: storeUnknown ? Colors.red.shade50 : kBrandTint,
           ),
-          if (orderPayBlock(o) != null)
-            tile(orderPayBlock(o)!, bg: Colors.green.shade50, flex: 2),
+          if (orderPayBlock(o, details: false) != null)
+            tile(orderPayBlock(o, details: false)!, bg: Colors.green.shade50, flex: 2),
           tile(
             Row(
               children: [
@@ -489,8 +489,8 @@ class OrderPanelState extends State<OrderPanel> {
             ),
             bg: kBrandTint,
           ),
-          if (orderPayBlock(o) != null)
-            tile(orderPayBlock(o)!, bg: Colors.green.shade50, flex: 2),
+          if (orderPayBlock(o, details: false) != null)
+            tile(orderPayBlock(o, details: false)!, bg: Colors.green.shade50, flex: 2),
           rowTile([
             btn(
               kCustomerLocation,
