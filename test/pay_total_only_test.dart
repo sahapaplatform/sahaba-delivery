@@ -72,7 +72,8 @@ void main() {
 
   testWidgets('بعد القبول: الإجمالي بس برضو — التفصيل مش في البانل', (t) async {
     await _pump(t, _order(pickedUp: true));
-    expect(find.text(kYourPay), findsOneWidget);
+    // العنوان لسه «أجرك المتوقع» لحد التسليم (السلوك القديم زي ما هو)؛ اللي اتغير هو التفصيل.
+    expect(find.text(kYourExpectedPay), findsOneWidget);
     expect(find.textContaining(kPayPickupDistance), findsNothing);
     expect(find.textContaining(kPayDeliveryDistance), findsNothing);
     // «الاستلام» و«التسليم» كلمات عامة بتظهر في نصوص تانية في البانل (كود الاستلام مثلًا)،
