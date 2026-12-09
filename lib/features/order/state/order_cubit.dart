@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/location/location_service.dart';
@@ -55,18 +56,38 @@ class OrderCubit extends Cubit<OrderState> {
   /// تسجيل الموقع — بيتحقن fake في الاختبارات.
   final Future<LocationSend> Function() _sendLocation;
 
+  /// قراية موقع سريعة للكود — بيتحقن fake في الاختبارات.
+  final Future<Position?> Function() _position;
+
+  /// سقف الانتظار لقراية الموقع قبل الكود: السيرفر بيقبل من غيره.
+  final Duration _positionTimeout;
+
   OrderCubit({
     required Map<String, dynamic> order,
     OrderRepo? repo,
     this.onChanged,
     Future<LocationSend> Function()? sendLocationFn,
+    Future<Position?> Function()? positionFn,
+    Duration positionTimeout = const Duration(seconds: 2),
   }) : _repo = repo ?? const ApiOrderRepo(),
        _sendLocation = sendLocationFn ?? sendLocation,
+       _position = positionFn ?? quickPosition,
+       _positionTimeout = positionTimeout,
        super(OrderState(order: order)) {
     _readPayStore();
   }
 
   String get _id => '${state.order['id']}';
+
+  /// الموقع لو جه في [_positionTimeout]، وإلا null. الكود هو الإثبات (قرار
+  /// 2026-12-08) فممنوع أي انتظار طويل على الـGPS يقفل الزرار.
+  Future<Position?> _fastPosition() async {
+    try {
+      return await _position().timeout(_positionTimeout);
+    } catch (_) {
+      return null;
+    }
+  }
 
   OrderState _copy({
     Map<String, dynamic>? order,
@@ -102,7 +123,9 @@ class OrderCubit extends Cubit<OrderState> {
     if (state.busy) return false;
     emit(_copy(busy: true, clearMessage: true));
     try {
-      final pos = await currentPosition();
+      // قرار 2026-12-08: الكود المطابق إثبات، والموقع إشارة للمشرف مش شرط —
+      // فبنبعت بأسرع موقع متاح (أو من غيره) بدل ما نستنى الـGPS.
+      final pos = await _fastPosition();
       final r = await _repo.verify(
         _id,
         purpose,
@@ -223,7 +246,7 @@ class OrderCubit extends Cubit<OrderState> {
     if (state.busy) return FailOutcome.failed;
     emit(_copy(busy: true, clearMessage: true));
     try {
-      final pos = await currentPosition();
+      final pos = await _fastPosition();
       await _repo.fail(_id, reason, lat: pos?.latitude, lng: pos?.longitude);
       if (!isClosed) emit(_copy(busy: false, info: kFailSent));
       await onChanged?.call();
