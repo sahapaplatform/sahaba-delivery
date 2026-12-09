@@ -82,6 +82,17 @@
     @media (prefers-reduced-motion: reduce) {
       #boot-splash .dots span { animation: none; opacity: .6; }
     }
+    /* رسالة الخطأ: بتظهر لو المحرك مابصمش أي طبقة رسم خلال المهلة. النص هنا
+       ثابت في الـHTML (مش متبني من JS) عشان يبقى داخل تغطية الخط المقصوص
+       اللي test/web_splash_test.dart بيتحقق منها. */
+    #boot-splash .boot-error { flex-direction: column; align-items: center; gap: 10px; padding: 0 24px; max-width: 420px; text-align: center; }
+    #boot-splash .boot-error:not([hidden]) { display: flex; }
+    #boot-splash .boot-error .title { color: #0F6944; font-size: 17px; font-weight: 700; }
+    #boot-splash .boot-error .hint { color: #6B7A71; font-size: 14px; line-height: 1.7; }
+    #boot-splash .boot-error button {
+      margin-top: 6px; padding: 10px 22px; border: 0; border-radius: 10px;
+      background: #0F6944; color: #FFFFFF; font-family: inherit; font-size: 15px; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -93,11 +104,36 @@
   <div id="boot-splash" role="status" aria-live="polite">
     <img src="icons/boot-logo.webp" alt="سحابة" width="120" height="120">
     <div class="label">جاري التحميل<span class="dots"><span></span><span></span><span></span></span></div>
+    <div class="boot-error" id="boot-error" hidden role="alert">
+      <div class="title">التطبيق مافتحش</div>
+      <div class="hint">محرك الرسم ماشتغلش بعد ٢٥ ثانية. جرّب تحميل الصفحة تاني.</div>
+      <button type="button" id="boot-retry">حاول تاني</button>
+    </div>
   </div>
+  <!-- نهاية شاشة التحميل -->
   <script>
     (function () {
       var splash = document.getElementById('boot-splash');
+      var label = splash ? splash.querySelector('.label') : null;
+      var error = document.getElementById('boot-error');
+      var retry = document.getElementById('boot-retry');
+      var mounted = false;
+      var timeoutId;
+
+      // مهلة التهيئة: على بروفايل متصفح نضيف الملفات بتنزل 200 (bootstrap,
+      // canvaskit, main.dart.js) وبعدها المحرك ممكن مايركّبش أي طبقة رسم
+      // (flt-glass-pane = 0) والشاشة تفضل «جاري التحميل» للأبد من غير أي
+      // رسالة ولا طريقة إعادة محاولة. بعد المهلة دي بنقول للمندوب إيه اللي حصل
+      // وبنديله زرار يعيد المحاولة، وبنسجّل الحدث عشان نعرف بيتكرر قد إيه.
+      var TIMEOUT_MS = 25000;
+
+      function engineUp() {
+        return !!(document.querySelector('flutter-view') || document.querySelector('flt-glass-pane'));
+      }
+
       function hideSplash() {
+        mounted = true;
+        clearTimeout(timeoutId);
         if (!splash) return;
         splash.style.opacity = '0';
         setTimeout(function () {
@@ -105,6 +141,27 @@
           splash = null;
         }, 300);
       }
+
+      function showBootError() {
+        var attempts = 0;
+        try {
+          attempts = parseInt(window.localStorage.getItem('sahaba_boot_timeout') || '0', 10) + 1;
+          window.localStorage.setItem('sahaba_boot_timeout', String(attempts));
+        } catch (e) { /* التخزين ممكن يكون مقفول — التسجيل في الكونسول بيكفي */ }
+        try {
+          console.error('[boot] engine_mount_timeout', {
+            timeout_ms: TIMEOUT_MS,
+            attempts: attempts,
+            url: window.location.href,
+            glass_pane: document.querySelectorAll('flt-glass-pane').length,
+            flutter_view: document.querySelectorAll('flutter-view').length,
+            online: navigator.onLine
+          });
+        } catch (e) {}
+        if (label) label.style.display = 'none';
+        if (error) error.hidden = false;
+      }
+
       // Flutter بيبعت الحدث ده بعد أول فريم.
       window.addEventListener('flutter-first-frame', hideSplash);
       // شبكة أمان: لو الحدث مش وصل، نشيلها أول ما عنصر flutter-view يظهر.
@@ -112,6 +169,19 @@
         if (document.querySelector('flutter-view')) { clearInterval(watch); hideSplash(); }
       }, 250);
       setTimeout(function () { clearInterval(watch); }, 180000);
+
+      timeoutId = setTimeout(function () {
+        if (mounted) return;
+        if (engineUp()) { hideSplash(); return; }
+        showBootError();
+      }, TIMEOUT_MS);
+
+      if (retry) {
+        retry.addEventListener('click', function () {
+          try { console.error('[boot] retry_clicked', { url: window.location.href }); } catch (e) {}
+          window.location.reload();
+        });
+      }
     })();
   </script>
   <!--
