@@ -77,3 +77,24 @@ Future<LocationSend> sendLocation() async {
     return LocationSend.unavailable;
   }
 }
+
+/// هل إذن الموقع مقفول نهائيًا من النظام؟
+///
+/// في الحالة دي النظام مش هيعرض دايلوج الإذن تاني، فإعادة المحاولة لوحدها مش
+/// كفاية: المندوب لازم يفتح إعدادات التطبيق ويفعّل الإذن بنفسه.
+Future<bool> locationPermissionBlocked() async {
+  try {
+    return await Geolocator.checkPermission() == LocationPermission.deniedForever;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// بتفتح إعدادات التطبيق في النظام (مش إعدادات الـGPS).
+Future<bool> openAppSettingsPage() async {
+  try {
+    return await Geolocator.openAppSettings();
+  } catch (_) {
+    return false;
+  }
+}

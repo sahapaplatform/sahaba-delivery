@@ -249,6 +249,10 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
                     LocationBanner(
                       busy: st.busy,
                       onRetry: () => home.toggleAvailable(true),
+                      // الإذن مقفول نهائيًا: مفيش دايلوج تاني، فبنوديه الإعدادات.
+                      onOpenSettings: st.locDenied
+                          ? home.openLocationSettings
+                          : null,
                     ),
                   Expanded(child: _body(m, st, tab)),
                 ],

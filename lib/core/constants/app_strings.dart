@@ -16,6 +16,8 @@ const kNoConnection = 'مفيش اتصال بالإنترنت';
 const kOk = 'تمام';
 const kCancel = 'لأ';
 const kRetry = 'حاول تاني';
+/// زرار جنب «حاول تاني» لما إذن الموقع يبقى مقفول نهائيًا من النظام.
+const kOpenSettings = 'افتح الإعدادات';
 const kConnecting = 'بنتأكد من حسابك…';
 /// الشاشة شغالة على آخر بيانات محفوظة على الجهاز.
 const kUpdating = 'بيتحدّث…';
