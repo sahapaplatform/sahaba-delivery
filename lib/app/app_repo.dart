@@ -19,6 +19,12 @@ class ApiAppRepo implements AppRepo {
 
   @override
   Future<void> logout() async {
+    // السيرفر مش شايف خروج التطبيق: من غير النداء ده التوكن بيفضل صالح ٧ أيام
+    // والتسجيل شغال، والمندوب يفضل «متاح» فياخد عروض مكانش هيرد عليها.
+    // لو النداء فشل (شبكة/سيرفر) الخروج المحلي بيكمّل عادي.
+    try {
+      await Api.call('POST', 'courier/logout', body: {});
+    } catch (_) {}
     await unregisterPushToken();
     await Api.forceLogout();
   }

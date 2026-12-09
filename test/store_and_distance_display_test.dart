@@ -29,7 +29,7 @@ class _FakeRepo implements OrderRepo {
     'ok': true,
   };
   @override
-  Future<void> fail(String id, {double? lat, double? lng}) async {}
+  Future<void> fail(String id, String reason, {double? lat, double? lng}) async {}
   @override
   Future<void> storeProblem(String id, String note) async {}
 }

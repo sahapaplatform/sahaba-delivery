@@ -1,5 +1,17 @@
 import '../../../core/network/api.dart';
 
+/// الأسباب اللي دالة api بتقبلها في فشل الطلب (fail_reason.ts) — قايمة مغلقة،
+/// أي قيمة برّاها بترجع 400. السبب الغلط بيحوّل التكلفة على سحابة، عشان كده
+/// المندوب بيختار من القايمة دي بدل ما التطبيق يثبّت سبب واحد.
+const failReasons = <String>[
+  'customer_no_answer',
+  'customer_refused',
+  'wrong_address',
+  'store_closed',
+  'store_problem',
+  'other',
+];
+
 /// الواجهة اللي بانل الطلب بيتكلم بيها مع السيرفر.
 abstract class OrderRepo {
   /// تأكيد الكود: [purpose] = pickup أو delivery.
@@ -8,8 +20,8 @@ abstract class OrderRepo {
   /// إرجاع الطلب للتاجر بعد فشله.
   Future<Map<String, dynamic>> returnOrder(String id, String code);
 
-  /// طلب فشل للدعم (العميل مردش / رفض الاستلام).
-  Future<void> fail(String id, {double? lat, double? lng});
+  /// طلب فشل للدعم بالسبب اللي المندوب اختاره ([reason] من [failReasons]).
+  Future<void> fail(String id, String reason, {double? lat, double? lng});
 
   /// إبلاغ الدعم بمشكلة في الطلب.
   Future<void> storeProblem(String id, String note);
@@ -29,8 +41,8 @@ class ApiOrderRepo implements OrderRepo {
       Map<String, dynamic>.from(await Api.call('POST', 'courier/orders/$id/return', body: {'code': code}) as Map);
 
   @override
-  Future<void> fail(String id, {double? lat, double? lng}) =>
-      Api.call('POST', 'courier/orders/$id/fail', body: {'reason': 'customer_no_answer', 'lat': lat, 'lng': lng});
+  Future<void> fail(String id, String reason, {double? lat, double? lng}) =>
+      Api.call('POST', 'courier/orders/$id/fail', body: {'reason': reason, 'lat': lat, 'lng': lng});
 
   @override
   Future<void> storeProblem(String id, String note) =>

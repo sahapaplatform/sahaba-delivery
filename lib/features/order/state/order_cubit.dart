@@ -202,13 +202,13 @@ class OrderCubit extends Cubit<OrderState> {
     }
   }
 
-  /// طلب فشل للدعم (العميل مردش / رفض الاستلام). القرار عند الدعم.
-  Future<void> fail() async {
+  /// طلب فشل للدعم بالسبب اللي المندوب اختاره ([reason] من [failReasons]).
+  Future<void> fail(String reason) async {
     if (state.busy) return;
     emit(_copy(busy: true, clearMessage: true));
     try {
       final pos = await currentPosition();
-      await _repo.fail(_id, lat: pos?.latitude, lng: pos?.longitude);
+      await _repo.fail(_id, reason, lat: pos?.latitude, lng: pos?.longitude);
       emit(_copy(busy: false, info: kFailSent));
       await onChanged?.call();
     } catch (e) {

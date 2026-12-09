@@ -78,7 +78,7 @@ class _FakeOrderRepo implements OrderRepo {
   Future<Map<String, dynamic>> returnOrder(String id, String code) async => {'ok': true};
 
   @override
-  Future<void> fail(String id, {double? lat, double? lng}) async {}
+  Future<void> fail(String id, String reason, {double? lat, double? lng}) async {}
 
   @override
   Future<void> storeProblem(String id, String note) async {}

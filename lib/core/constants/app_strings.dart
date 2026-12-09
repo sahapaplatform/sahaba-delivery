@@ -112,6 +112,17 @@ const kReturnDone = 'تم الإرجاع. فلوس الطلب اتسجلت';
 const kFailQuestion = 'العميل مبيردش أو رفض الاستلام؟';
 const kFailBody = 'هتبعت طلب فشل للدعم. الطلب مش بيتقفل غير لما الدعم يوافق.';
 const kFailYes = 'أيوه، ابعت للدعم';
+const kFailReasonTitle = 'سبب الفشل';
+// أسماء الأسباب اللي السيرفر بيقبلها (fail_reason.ts). المفتاح هو اللي بيتبعت،
+// والنص هو اللي المندوب بيشوفه — القايمة مغلقة، فأي سبب جديد لازم يتضاف هنا وفي السيرفر.
+const kFailReasonLabels = <String, String>{
+  'customer_no_answer': 'العميل مبيردش',
+  'customer_refused': 'العميل رفض الاستلام',
+  'wrong_address': 'العنوان غلط',
+  'store_closed': 'المتجر مقفول',
+  'store_problem': 'مشكلة عند المتجر',
+  'other': 'سبب تاني',
+};
 const kFailSent = 'الطلب اتبعت للدعم. استنى الموافقة.';
 const kProblemTitle = 'إبلاغ الدعم بمشكلة';
 const kProblemHint = 'اكتب المشكلة (مقفول، مش جاهز...)';

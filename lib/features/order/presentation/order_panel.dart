@@ -62,28 +62,34 @@ class OrderPanelState extends State<OrderPanel> {
 
   // ===== نداءات من شاشة الدعم (عبر الشل) =====
 
-  /// العميل مردش أو رفض الاستلام: قاعدة الفشل كاملة، والقرار للدعم.
+  /// العميل مردش / رفض الاستلام / عنوان غلط: المندوب بيختار السبب، وقاعدة الفشل
+  /// كاملة والقرار للدعم. السبب لازم يبقى من [failReasons] — السيرفر بيرفض غيره،
+  /// والسبب الناقص بيحمّل تكلفة الطلب على الشركة.
   Future<void> fail() async {
     if (_cubit.state.busy) return;
-    final ok = await showDialog<bool>(
+    final reason = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text(kFailQuestion),
-        content: const Text(kFailBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text(kCancel),
+      builder: (c) => SimpleDialog(
+        title: const Text(kFailReasonTitle),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(kFailBody),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text(kFailYes),
+          for (final r in failReasons)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, r),
+              child: Text(kFailReasonLabels[r] ?? r),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c),
+            child: const Text(kCancel),
           ),
         ],
       ),
     );
-    if (ok != true || !mounted) return;
-    await _cubit.fail();
+    if (reason == null || !mounted) return;
+    await _cubit.fail(reason);
   }
 
   /// مشكلة عند التاجر (مقفول، مش جاهز...): تبلّغ الدعم.
