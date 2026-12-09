@@ -3,7 +3,14 @@
 library;
 
 /// عنوان مشروع سوبابيز (نفس مشروع سحابة).
-const supaUrl = 'https://tarcvpgbkznnpsnyxuth.supabase.co';
+///
+/// الافتراضي هو الإنتاج، فالبناء اللايف مابيتغيّرش. قناة الـpreview بتتبني
+/// بـ--dart-define=SUPABASE_URL=https://<staging>.supabase.co عشان ماتلمسش
+/// بيانات الإنتاج.
+const supaUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://tarcvpgbkznnpsnyxuth.supabase.co',
+);
 
 /// دالة الـapi الواحدة اللي كل التطبيق بيكلمها.
 const apiBase = '$supaUrl/functions/v1/api';
