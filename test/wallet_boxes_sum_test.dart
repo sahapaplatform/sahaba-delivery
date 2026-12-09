@@ -36,9 +36,12 @@ void main() {
     final net = num.parse('${b['net']}');
     expect(shown, closeTo(net, 0.005));
     expect(find.textContaining('0.88'), findsWidgets);
-    // سطر الحسبة ظاهر تحت الصناديق ومكتوب فيه الطرح.
+    // سطر الحسبة ظاهر تحت الصناديق، وبيجمع الصناديق التلاتة بإشاراتها.
+    // الأجر بيوصل سالب أصلاً من السيرفر، فالسطر لازم يقول «+ أجرك» مش «− أجرك»
+    // (الطرح في النص كان بيخلي المندوب يجمع غلط ويطلع على رقم مختلف عن اللافتة).
     expect(find.text(kWalletNetFormula), findsOneWidget);
-    expect(kWalletNetFormula.contains('\u2212'), isTrue);
+    expect(kWalletNetFormula.contains('\u2212'), isFalse);
+    expect(kWalletNetFormula.contains('+ $kWalletYourPay'), isTrue);
   });
 
   testWidgets('لو الأجر موجب (المندوب عليه فلوس) الجمع برضه سليم', (t) async {
