@@ -21,6 +21,10 @@ class Api {
   /// بيقراه الجذر عشان يعرض رسالة السبب بدل النص العام. null = مفيش سبب.
   static String? signOutReason;
 
+  /// سبب محفوظ من جلسة سابقة: main بيقراه عند فتح التطبيق لو مفيش توكن،
+  /// والجذر بيعرضه مرة على شاشة التفعيل.
+  static String? pendingSignOutReason;
+
   /// بيتنادى لما الجلسة تخلص ومفيش تجديد. main بيربطه مرة واحدة.
   static void Function()? onSignedOut;
 
@@ -81,6 +85,13 @@ class Api {
   /// [reason] هو سبب الرفض من السيرفر لو كان معروف — خروج المستخدم بنفسه مابيبعتش سبب.
   static Future<void> forceLogout({String? reason}) async {
     signOutReason = reason;
+    // السبب بيتحفظ على الجهاز: مندوب قفل التطبيق وفتحه تاني لازم يعرف ليه الجلسة اتقفلت.
+    // خروج المستخدم بنفسه (reason = null) بيمسح السبب القديم.
+    if (reason != null) {
+      await SecureStore.writeSignOutReason(reason);
+    } else {
+      await SecureStore.deleteSignOutReason();
+    }
     token = null;
     // كاش آخر /me بيتشال مع الجلسة: حساب تاني مايشوفش بيانات حساب قديم.
     await clearMeCache();
