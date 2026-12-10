@@ -24,7 +24,10 @@ class Api {
   /// بيتنادى لما الجلسة تخلص ومفيش تجديد. main بيربطه مرة واحدة.
   static void Function()? onSignedOut;
 
-  static final http.Client _c = http.Client();
+  static http.Client _c = http.Client();
+
+  /// للاختبارات بس: تبديل عميل HTTP بعميل مزيف عشان نختبر مسار الـ401 والسبب.
+  static set httpClient(http.Client c) => _c = c;
 
   /// كل نداء بيتثبت على منطقة قاعدة البيانات (eu-west-1) بدل أقرب نقطة للمستخدم:
   /// الدالة تبقى جانب قاعدة البيانات فزمن الاستعلام يبقى واحد لكل المستخدمين.
@@ -137,8 +140,11 @@ class Api {
       if (method != 'GET' || !shouldRetryGet(e, afterRefresh: retried)) rethrow;
       r = await send().timeout(timeout);
     }
-    if (r.statusCode == 401 && auth && token != null && !retried) {
-      if (await _refresh())
+    if (r.statusCode == 401 && auth && token != null) {
+      // محاولة تجديد واحدة. لو النداء فضل 401 بعد التجديد (جهاز تاني فتح الحساب
+      // في نفس اللحظة) لازم نسجّل خروج كمان — وإلا التطبيق يفضل على شاشة فيها
+      // أخطاء وجلسة ميتة من غير ما يرجع لشاشة التفعيل.
+      if (!retried && await _refresh())
         return call(method, path, body: body, auth: auth, retried: true);
       // سبب الرفض جانب الكود: بيقول للمندوب يعمل إيه (جلسة خلصت / كود اتغير / حساب موقوف).
       final reason = _reasonOf(r);
