@@ -11,11 +11,14 @@ import 'theme.dart';
 
 /// جذر التطبيق: الثيم، الاتجاه، بوابة الصلاحيات، والتبديل بين التفعيل والشل.
 class CourierApp extends StatelessWidget {
-  const CourierApp({super.key});
+  /// سبب محفوظ من جلسة سابقة، بيتعرض على شاشة التفعيل أول ما التطبيق يفتح.
+  final String? initialNotice;
+
+  const CourierApp({super.key, this.initialNotice});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => AppCubit(),
+    create: (_) => AppCubit(initialNotice: initialNotice),
     child: MaterialApp(
       navigatorKey: navKey,
       debugShowCheckedModeBanner: false,

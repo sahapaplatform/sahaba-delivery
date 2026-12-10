@@ -14,6 +14,10 @@ class SecureStore {
   static const tokenKey = 'token';
   static const rtRefreshKey = 'rt_refresh';
 
+  /// سبب قفل الجلسة (session_replaced مثلًا) بيفضل محفوظ على الجهاز، عشان مندوب
+  /// قفل التطبيق وفتحه تاني يشوف سبب واضح على شاشة التفعيل، مش شاشة فاضية.
+  static const signOutReasonKey = 'signout_reason';
+
   static Future<String?> readKey(String key) => _storage.read(key: key);
   static Future<void> writeKey(String key, String value) =>
       _storage.write(key: key, value: value);
@@ -22,6 +26,11 @@ class SecureStore {
   static Future<String?> readToken() => readKey(tokenKey);
   static Future<void> writeToken(String value) => writeKey(tokenKey, value);
   static Future<void> deleteToken() => deleteKey(tokenKey);
+
+  static Future<String?> readSignOutReason() => readKey(signOutReasonKey);
+  static Future<void> writeSignOutReason(String value) =>
+      writeKey(signOutReasonKey, value);
+  static Future<void> deleteSignOutReason() => deleteKey(signOutReasonKey);
 
   static Future<String?> readRtRefresh() => readKey(rtRefreshKey);
   static Future<void> writeRtRefresh(String value) =>
