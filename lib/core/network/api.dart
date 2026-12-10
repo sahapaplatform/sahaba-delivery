@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/config.dart';
+import '../location/location_service.dart';
 import '../storage/me_cache.dart';
 import '../storage/secure_store.dart';
 import 'api_error.dart';
@@ -28,10 +29,12 @@ class Api {
   /// كل نداء بيتثبت على منطقة قاعدة البيانات (eu-west-1) بدل أقرب نقطة للمستخدم:
   /// الدالة تبقى جانب قاعدة البيانات فزمن الاستعلام يبقى واحد لكل المستخدمين.
   /// (query parameter عشان الـCORS.)
-  static Uri _u(String path) => Uri.parse('$base/$path').replace(queryParameters: {
-        ...Uri.splitQueryString(Uri.parse('$base/$path').query),
-        'forceFunctionRegion': functionRegion,
-      });
+  static Uri _u(String path) => Uri.parse('$base/$path').replace(
+    queryParameters: {
+      ...Uri.splitQueryString(Uri.parse('$base/$path').query),
+      'forceFunctionRegion': functionRegion,
+    },
+  );
 
   static Future<bool>? _refreshing;
 
@@ -78,6 +81,7 @@ class Api {
     token = null;
     // كاش آخر /me بيتشال مع الجلسة: حساب تاني مايشوفش بيانات حساب قديم.
     await clearMeCache();
+    resetLocationLimits();
     await SecureStore.deleteToken();
     // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج
     await SecureStore.deleteRtRefresh();
@@ -105,8 +109,13 @@ class Api {
     }
   }
 
-  static Future<dynamic> call(String method, String path,
-      {Object? body, bool auth = true, bool retried = false}) async {
+  static Future<dynamic> call(
+    String method,
+    String path, {
+    Object? body,
+    bool auth = true,
+    bool retried = false,
+  }) async {
     final uri = _u(path);
     final b = body == null ? null : jsonEncode(body);
     Future<http.Response> send() {
@@ -129,7 +138,8 @@ class Api {
       r = await send().timeout(timeout);
     }
     if (r.statusCode == 401 && auth && token != null && !retried) {
-      if (await _refresh()) return call(method, path, body: body, auth: auth, retried: true);
+      if (await _refresh())
+        return call(method, path, body: body, auth: auth, retried: true);
       // سبب الرفض جانب الكود: بيقول للمندوب يعمل إيه (جلسة خلصت / كود اتغير / حساب موقوف).
       final reason = _reasonOf(r);
       await forceLogout(reason: reason);
@@ -138,8 +148,13 @@ class Api {
     final j = r.body.isEmpty ? {} : jsonDecode(r.body);
     if (r.statusCode >= 400) {
       // reason جانب الكود بيقول للمندوب يعمل إيه (جلسة خلصت / كود اتغير / حساب موقوف).
-      final reason = j is Map && j['reason'] is String ? j['reason'] as String : null;
-      throw ApiError(j is Map ? '${j['error'] ?? 'ERROR'}' : 'ERROR', reason: reason);
+      final reason = j is Map && j['reason'] is String
+          ? j['reason'] as String
+          : null;
+      throw ApiError(
+        j is Map ? '${j['error'] ?? 'ERROR'}' : 'ERROR',
+        reason: reason,
+      );
     }
     return j;
   }

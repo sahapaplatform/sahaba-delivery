@@ -223,8 +223,12 @@ class HomeCubit extends Cubit<HomeState> {
   /// وبعدين نسأل السيرفر. الكاش لمندوب تاني بيترمي في [readMeCache] ومش بيتعرض.
   Future<void> _boot() async {
     if (state.me == null) {
-      final cached = await readMeCache(courierId: courierIdFromToken(Api.token));
+      final cached = await readMeCache(
+        courierId: courierIdFromToken(Api.token),
+      );
       if (!isClosed && state.me == null && cached != null) {
+        // آخر حدود موقع معروفة من السيرفر بتتطبق قبل أول نبضة، بدل ما نستنى /me.
+        applyLocationLimits(cached);
         emit(state.copy(me: cached, stale: true));
       }
     }
@@ -303,13 +307,15 @@ class HomeCubit extends Cubit<HomeState> {
       final skew = st != null ? st.difference(DateTime.now()) : state.skew;
       if (isClosed) return;
       _failStreak = 0;
-      emit(state.copy(
-        me: j,
-        loading: false,
-        clearError: true,
-        skew: skew,
-        stale: false,
-      ));
+      emit(
+        state.copy(
+          me: j,
+          loading: false,
+          clearError: true,
+          skew: skew,
+          stale: false,
+        ),
+      );
       // آخر رد ناجح بيتحفظ عشان أول فتحة بعد كده تعرضه بدل شاشة انتظار.
       await saveMeCache(j);
       if (isClosed) return;
@@ -406,13 +412,18 @@ class HomeCubit extends Cubit<HomeState> {
         locDenied: denied,
         toast: res == LocationSend.rejected
             ? kLocationRejected
-            : kLocationStopped,
+            : (res == LocationSend.skipped ? kLocationWeak : kLocationStopped),
       ),
     );
     _locRetry?.cancel();
-    _locRetry = Timer(const Duration(seconds: 20), () {
-      if (!isClosed) sendLocationNow();
-    });
+    // إعادة المحاولة للشبكة اللي وقعت أو القراية اللي مش موجودة. الرفض من
+    // السيرفر والقراية الضعيفة مالهمش إعادة محاولة: السبب في القراية نفسها،
+    // والدورة العادية (الموقع كل `secs` ثانية) هي اللي هتجيب قراية جديدة.
+    if (res != LocationSend.rejected && res != LocationSend.skipped) {
+      _locRetry = Timer(const Duration(seconds: 20), () {
+        if (!isClosed) sendLocationNow();
+      });
+    }
   }
 
   /// المندوب محتاج يفعّل إذن الموقع من إعدادات النظام: النظام مش هيعرض دايلوج
@@ -466,7 +477,9 @@ class HomeCubit extends Cubit<HomeState> {
                 ? null
                 : (res == LocationSend.rejected
                       ? kLocationRejected
-                      : kAvailableNoLocation),
+                      : (res == LocationSend.skipped
+                            ? kLocationWeak
+                            : kAvailableNoLocation)),
             clearToast: res.ok,
           ),
         );
