@@ -29,6 +29,7 @@ class HomeState extends Equatable {
     this.tick = 0,
     this.toast,
     this.stale = false,
+    this.pendingAvailable,
   });
 
   /// رد courier/me كامل.
@@ -57,13 +58,19 @@ class HomeState extends Equatable {
   /// وأزرار الأكشن تفضل مقفولة لحد أول رد حي.
   final bool stale;
 
+  /// حالة «متاح» اللي المندوب داس عليها ولسه السيرفر ماردش. بتغلب رد السيرفر
+  /// لحد ما الطلب يخلص، عشان السويتش يتغيّر فورًا بدل ما يلبس لحظة على الحالة
+  /// القديمة لحد الـpoll الجاي. لو السيرفر فشل بتتشال فالسويتش بيرجع لحاله الصح.
+  final bool? pendingAvailable;
+
   Map<String, dynamic>? get order => me?['order'] is Map
       ? Map<String, dynamic>.from(me!['order'] as Map)
       : null;
   Map<String, dynamic>? get offer => me?['offer'] is Map
       ? Map<String, dynamic>.from(me!['offer'] as Map)
       : null;
-  bool get available => me?['courier']?['is_available'] == true;
+  bool get available =>
+      pendingAvailable ?? (me?['courier']?['is_available'] == true);
 
   /// حقل boolean من رد السيرفر: جوه balance، أو في الجذر لو السيرفر حطه فوق.
   /// ممنوع نحسب المديونية من net هنا: السيرفر هو اللي بيقرر الحدود.
@@ -95,6 +102,8 @@ class HomeState extends Equatable {
     String? toast,
     bool clearToast = false,
     bool? stale,
+    bool? pendingAvailable,
+    bool clearPendingAvailable = false,
   }) => HomeState(
     me: me ?? this.me,
     loading: loading ?? this.loading,
@@ -106,6 +115,9 @@ class HomeState extends Equatable {
     tick: tick ?? this.tick,
     toast: clearToast ? null : (toast ?? this.toast),
     stale: stale ?? this.stale,
+    pendingAvailable: clearPendingAvailable
+        ? null
+        : (pendingAvailable ?? this.pendingAvailable),
   );
 
   @override
@@ -120,6 +132,7 @@ class HomeState extends Equatable {
     tick,
     toast,
     stale,
+    pendingAvailable,
   ];
 }
 
@@ -458,9 +471,13 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   /// تشغيل/إيقاف الاستلام.
+  ///
+  /// السويتش بيتغيّر فورًا (optimistic) قبل رد السيرفر، والطلب اللي في الطريق
+  /// بيقفل السويتش مؤقتًا فدوسة تانية بسرعة بتتجاهل بدل ما تعمل flip-flop.
+  /// فشل السيرفر بيرجّع الحالة الصح من `/me` وبيقول رسالة قصيرة.
   Future<void> toggleAvailable(bool v) async {
     if (state.busy) return;
-    emit(state.copy(busy: true));
+    emit(state.copy(busy: true, pendingAvailable: v));
     try {
       // الحالة بتتكتب على السيرفر الأول: السويتش لازم يفضل زي ما المندوب ظبطه بعد أى تحديث،
       // والموقع مش شرط لكتابة الحالة. التوزيع لوحده هو اللي بيشترط موقع حديث.
@@ -486,9 +503,16 @@ class HomeCubit extends Cubit<HomeState> {
       } else if (!isClosed) {
         emit(state.copy(locWarn: false, locDenied: false));
       }
+      // /me بيجيب الحالة الحقيقية من السيرفر، وبعدها بنشيل القيمة المتفائلة.
       await load();
+      if (!isClosed) emit(state.copy(clearPendingAvailable: true));
     } catch (e) {
-      if (!isClosed) emit(state.copy(toast: errText(e)));
+      if (!isClosed) {
+        // فشل: بنشيل القيمة المتفائلة فالسويتش يرجع للحالة الصح، وبنعيد القراءة
+        // من السيرفر بدل ما نفترض إن الحالة اتكتبت.
+        emit(state.copy(clearPendingAvailable: true, toast: kAvailableFailed));
+        await load();
+      }
     } finally {
       if (!isClosed) emit(state.copy(busy: false));
     }
