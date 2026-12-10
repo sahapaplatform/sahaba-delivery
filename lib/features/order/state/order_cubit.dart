@@ -193,25 +193,17 @@ class OrderCubit extends Cubit<OrderState> {
               ? null
               : (res == LocationSend.rejected
                     ? kLocationRejected
-                    : kLocationNeededForArrival),
+                    : (res == LocationSend.skipped
+                          ? kLocationWeak
+                          : kLocationNeededForArrival)),
           clearMessage: res.ok,
         ),
       );
     }
-    // الرفض مش خطأ نهائي: بنعيد المحاولة بعد شوية بدل ما نسيب آخر نقطة قديمة على
-    // السيرفر، ولو نجحت بنشيل الرسالة.
-    if (res == LocationSend.rejected) _retryLocation();
+    // مفيش إعادة محاولة تلقائية على قراية مرفوضة: السيرفر رفضها بسبب فيها
+    // (قديمة/مستقبلية/سرعة مش منطقية)، وإعادة بعتها زي ما هي بتعمل حلقة رفض.
+    // الدورة العادية هي اللي هتجيب قراية جديدة.
     await onChanged?.call();
-  }
-
-  void _retryLocation() {
-    Future.delayed(const Duration(seconds: 15), () async {
-      if (isClosed) return;
-      final again = await _sendLocation();
-      if (isClosed) return;
-      if (again.ok) emit(_copy(message: null, clearMessage: true));
-      await onChanged?.call();
-    });
   }
 
   /// تأكيد إرجاع الطلب للتاجر بكود الإرجاع.
