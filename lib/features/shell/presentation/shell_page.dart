@@ -253,6 +253,7 @@ class _ShellViewState extends State<_ShellView> with WidgetsBindingObserver {
                       (st.locWarn || m['courier']?['location_ok'] == false))
                     LocationBanner(
                       busy: st.busy,
+                      permissionBlocked: st.locDenied,
                       onRetry: () => home.toggleAvailable(true),
                       // الإذن مقفول نهائيًا: مفيش دايلوج تاني، فبنوديه الإعدادات.
                       onOpenSettings: st.locDenied
