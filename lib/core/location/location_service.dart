@@ -3,14 +3,47 @@ import 'package:geolocator/geolocator.dart';
 
 import '../network/api.dart';
 
-/// حدود النقطة الصالحة للإرسال (بند 9ace، 2026-12-10).
-///
-/// السيرفر بيحرس نفس الحدود (platform_settings: `courier.position_max_accuracy_m`
-/// = 33 و`courier.position_max_age_seconds` = 171)، بس **مش بيبعتها للتطبيق في أي
-/// رد** — لا /me ولا غيره. فدي النسخة الوحيدة في التطبيق، ولو السيرفر بدأ يبعتها
-/// في رد (مثلاً /courier/me) تتقرا من الرد بدل الثابتين دول.
-const kMaxFixAccuracyM = 33.0;
-const kMaxFixAgeSeconds = 171;
+/// الافتراضي هو افتراضي السيرفر نفسه (200 م / 600 ث)، وبيفضل شغال لحد أول رد
+/// `/courier/me` فيه الحدين. مفيش رقم مكتوب في التطبيق غير الافتراضي ده.
+const kDefaultMaxAccuracyM = 200.0;
+const kDefaultMaxAgeSeconds = 600;
+
+/// حدود النقطة اللي السيرفر بيقبلها: أقصى دقة (بالمتر) وأقصى عمر للقراية (ثانية).
+class LocationLimits {
+  const LocationLimits({
+    this.maxAccuracyM = kDefaultMaxAccuracyM,
+    this.maxAgeSeconds = kDefaultMaxAgeSeconds,
+  });
+
+  final double maxAccuracyM;
+  final int maxAgeSeconds;
+}
+
+LocationLimits _limits = const LocationLimits();
+
+/// الحدود الشغالة دلوقتي — اللي هتتفلتر بيها النقطة قبل الإرسال.
+LocationLimits get locationLimits => _limits;
+
+/// بيرجّع الحدود للافتراضي (مع الخروج، عشان حساب تاني مايورثش حدود حساب قبله).
+void resetLocationLimits() => _limits = const LocationLimits();
+
+/// بيقرا الحدين من رد `/courier/me`: `location_max_accuracy_m` و`location_max_age_s`.
+/// أي حقل ناقص أو مش رقم موجب بيسيب الحد الشغال زي ما هو، فالرد القديم من سيرفر
+/// لسه مابيرجّعش الحدين مش بيبوّظ حاجة.
+void applyLocationLimits(Object? me) {
+  if (me is! Map) return;
+  final acc = _positive(me['location_max_accuracy_m']);
+  final age = _positive(me['location_max_age_s']);
+  _limits = LocationLimits(
+    maxAccuracyM: acc ?? _limits.maxAccuracyM,
+    maxAgeSeconds: age?.round() ?? _limits.maxAgeSeconds,
+  );
+}
+
+double? _positive(Object? v) {
+  final d = v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+  return d != null && d.isFinite && d > 0 ? d : null;
+}
 
 /// سماحية الوقت المستقبلي: السيرفر بيرفض القراية اللي جاية من المستقبل بفارق
 /// أكبر من ١٢٠ ثانية (ساعة الجهاز مظبوطة غلط). نفس القيمة هنا عشان النقطة
@@ -72,24 +105,28 @@ Future<Position?> currentPosition() async => (await currentFix())?.position;
 
 /// عيب في القراية يمنع إرسالها — أو null لو صالحة.
 ///
-/// بنمنع النقطة محليًا قبل ما تروح للسيرفر: قراية دقتها أضعف من حد السيرفر، أو
-/// وقتها قديم، أو جاية من المستقبل بفارق كبير، أو من غير دقة خالص. كده النقطة
-/// الضايعة مش بتتحول لرفض متكرر ولا بتلوّث آخر موقع معتمد.
+/// بنمنع النقطة محليًا قبل ما تروح للسيرفر بنفس حدود السيرفر بالظبط: دقة أضعف من
+/// `location_max_accuracy_m`، أو قراية أقدم من `location_max_age_s`، أو من غير
+/// دقة خالص (السيرفر بيرفضها كمان). مش بنفلتر أكتر من كده.
 String? fixProblem({
   required double? accuracy,
   required DateTime? capturedAt,
   DateTime? now,
+  LocationLimits? limits,
 }) {
+  final lim = limits ?? _limits;
   if (accuracy == null || !accuracy.isFinite || accuracy <= 0) {
     return 'no_accuracy';
   }
-  if (accuracy > kMaxFixAccuracyM) return 'poor_accuracy';
+  if (accuracy > lim.maxAccuracyM) return 'poor_accuracy';
   if (capturedAt == null) return 'no_captured_at';
   final age = (now ?? DateTime.now())
       .toUtc()
       .difference(capturedAt.toUtc())
       .inSeconds;
-  if (age > kMaxFixAgeSeconds) return 'stale_fix';
+  if (age > lim.maxAgeSeconds) return 'stale_fix';
+  // نفس حد السيرفر للمستقبل (بيرفض أقل من -١٢٠ ثانية): بنمنعها محليًا بدل ما
+  // تتبعت وترجع مرفوضة.
   if (age < -kFutureFixToleranceSeconds) return 'future_fix';
   return null;
 }

@@ -227,6 +227,8 @@ class HomeCubit extends Cubit<HomeState> {
         courierId: courierIdFromToken(Api.token),
       );
       if (!isClosed && state.me == null && cached != null) {
+        // آخر حدود موقع معروفة من السيرفر بتتطبق قبل أول نبضة، بدل ما نستنى /me.
+        applyLocationLimits(cached);
         emit(state.copy(me: cached, stale: true));
       }
     }

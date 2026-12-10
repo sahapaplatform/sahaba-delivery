@@ -5,14 +5,22 @@ import 'package:courier/features/order/state/order_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// بند 9ace: كل نقطة موقع لازم تكون معاها دقة ووقت التقاط ومصدر، والنقطة
-/// الضعيفة/القديمة/المستقبلية ماتتبعتش أصلاً بدل ما السيرفر يرفضها.
+/// بند 9ace: كل نقطة موقع معاها دقة ووقت التقاط ومصدر، والقراية اللي أضعف من
+/// حدود السيرفر أو أقدم منها ماتتبعتش أصلاً، والحدود نفسها بتيجي من `/courier/me`.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final now = DateTime.utc(2026, 12, 10, 3, 0, 0);
 
-  test('نقطة صالحة: مفيش مشكلة', () {
+  setUp(resetLocationLimits);
+  tearDown(resetLocationLimits);
+
+  test('الافتراضي هو افتراضي السيرفر: 200 متر و600 ثانية', () {
+    expect(locationLimits.maxAccuracyM, 200);
+    expect(locationLimits.maxAgeSeconds, 600);
+  });
+
+  test('نقطة صالحة: مفيش مشكلة، والحد بالظبط بيعدي', () {
     expect(
       fixProblem(
         accuracy: 12,
@@ -21,11 +29,12 @@ void main() {
       ),
       isNull,
     );
-    // على الحد بالظبط (33 متر / 171 ثانية) النقطة بتعدي.
     expect(
       fixProblem(
-        accuracy: kMaxFixAccuracyM,
-        capturedAt: now.subtract(const Duration(seconds: kMaxFixAgeSeconds)),
+        accuracy: locationLimits.maxAccuracyM,
+        capturedAt: now.subtract(
+          Duration(seconds: locationLimits.maxAgeSeconds),
+        ),
         now: now,
       ),
       isNull,
@@ -34,25 +43,23 @@ void main() {
 
   test('دقة أضعف من حد السيرفر: ماتتبعتش', () {
     expect(
-      fixProblem(accuracy: kMaxFixAccuracyM + 1, capturedAt: now, now: now),
+      fixProblem(accuracy: 201, capturedAt: now, now: now),
       'poor_accuracy',
     );
   });
 
-  test('نقطة قديمة: ماتتبعتش', () {
+  test('نقطة أقدم من الحد: ماتتبعتش', () {
     expect(
       fixProblem(
         accuracy: 10,
-        capturedAt: now.subtract(
-          const Duration(seconds: kMaxFixAgeSeconds + 1),
-        ),
+        capturedAt: now.subtract(const Duration(seconds: 601)),
         now: now,
       ),
       'stale_fix',
     );
   });
 
-  test('وقت من المستقبل: ماتتبعتش', () {
+  test('وقت من المستقبل بفارق كبير: ماتتبعتش', () {
     expect(
       fixProblem(
         accuracy: 10,
@@ -61,7 +68,6 @@ void main() {
       ),
       'future_fix',
     );
-    // فارق صغير (ساعة الجهاز بثانية زيادة) بيعدي.
     expect(
       fixProblem(
         accuracy: 10,
@@ -79,6 +85,53 @@ void main() {
     );
   });
 
+  test('الحدود بتتقرا من رد /courier/me', () {
+    applyLocationLimits({
+      'location_max_accuracy_m': 33,
+      'location_max_age_s': 171,
+    });
+    expect(locationLimits.maxAccuracyM, 33);
+    expect(locationLimits.maxAgeSeconds, 171);
+    // 40 متر: كان بيعدي على الافتراضي، ودلوقتي لا.
+    expect(
+      fixProblem(accuracy: 40, capturedAt: now, now: now),
+      'poor_accuracy',
+    );
+    expect(
+      fixProblem(
+        accuracy: 10,
+        capturedAt: now.subtract(const Duration(seconds: 200)),
+        now: now,
+      ),
+      'stale_fix',
+    );
+    // على الحد بالظبط بيعدي.
+    expect(
+      fixProblem(
+        accuracy: 33,
+        capturedAt: now.subtract(const Duration(seconds: 171)),
+        now: now,
+      ),
+      isNull,
+    );
+  });
+
+  test('رد /me من غير الحدين مابيغيّرش الشغال، والخروج بيرجّع الافتراضي', () {
+    applyLocationLimits({'location_max_accuracy_m': 50});
+    expect(locationLimits.maxAccuracyM, 50);
+    expect(locationLimits.maxAgeSeconds, 600);
+    applyLocationLimits({
+      'courier': {'id': 'c1'},
+    });
+    expect(locationLimits.maxAccuracyM, 50);
+    applyLocationLimits(null);
+    applyLocationLimits('nope');
+    expect(locationLimits.maxAccuracyM, 50);
+    resetLocationLimits();
+    expect(locationLimits.maxAccuracyM, 200);
+    expect(locationLimits.maxAgeSeconds, 600);
+  });
+
   test('جسم النقطة: المكان + وقت الجهاز UTC + المصدر + الدقة', () {
     final body = locationPayload(
       lat: 31.2,
@@ -92,6 +145,25 @@ void main() {
     expect(body['accuracy'], 8);
     expect(body['captured_at'], '2026-12-10T02:59:30.000Z');
     expect(body['source'], 'gps');
+  });
+
+  test('الرفض في جسم الرد (HTTP 200) بيتقري رفض مع السبب', () {
+    expect(
+      locationResultFrom({
+        'ok': false,
+        'error': 'LOCATION_REJECTED',
+        'reason': 'WEAK_ACCURACY',
+      }),
+      LocationSend.rejected,
+    );
+    expect(
+      locationResultFrom({
+        'ok': false,
+        'error': 'LOCATION_REJECTED',
+        'reason': 'STALE_FIX',
+      }),
+      LocationSend.rejected,
+    );
   });
 
   test('القراية الضعيفة بتوصل للمندوب كرسالة، ومفيش إعادة محاولة', () async {
