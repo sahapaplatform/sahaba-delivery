@@ -162,7 +162,7 @@ class Api {
       await forceLogout(reason: reason);
       throw ApiError('UNAUTHENTICATED', reason: reason);
     }
-    final j = r.body.isEmpty ? {} : jsonDecode(r.body);
+    final j = _decodeBody(r);
     if (r.statusCode >= 400) {
       // reason جانب الكود بيقول للمندوب يعمل إيه (جلسة خلصت / كود اتغير / حساب موقوف).
       final reason = j is Map && j['reason'] is String
@@ -173,6 +173,23 @@ class Api {
         reason: reason,
       );
     }
+    // ٢٠٠ بجسم مش JSON مش رد سليم من الـAPI: بنرميه كخطأ عادي بدل ما نرجّع null
+    // لنداء بيتوقع Map (كان بيطلع FormatException ورسالة «مفيش اتصال»).
+    if (j == null) throw ApiError('ERROR');
     return j;
+  }
+
+  /// جسم الرد كـJSON، أو null لو الجسم مش JSON.
+  ///
+  /// البوابة بترجع HTML في ٥٠٢/٥٠٤، وjsonDecode كان بيرمي FormatException قبل ما
+  /// نوصل لتحويل الكود لرسالة — فالمندوب كان بيشوف «مفيش اتصال» والسيرفر شغال،
+  /// وعدّاد الـbackoff كان بيحسبها فشل شبكة.
+  static Object? _decodeBody(http.Response r) {
+    if (r.body.isEmpty) return const <String, dynamic>{};
+    try {
+      return jsonDecode(r.body);
+    } catch (_) {
+      return null;
+    }
   }
 }

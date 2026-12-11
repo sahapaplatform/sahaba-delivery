@@ -33,7 +33,9 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
     if (kIsWeb) return;
     WidgetsBinding.instance.addObserver(this);
     check();
-    timer = Timer.periodic(const Duration(seconds: 4), (_) => check());
+    // كل ١٥ ثانية بدل ٤: كل فحص ٤ نداءات صلاحيات على النظام، والفحص عند الرجوع
+    // للمقدمة (didChangeAppLifecycleState) هو اللي بيغطي أغلب الحالات فعليًا.
+    timer = Timer.periodic(const Duration(seconds: 15), (_) => check());
   }
 
   @override
@@ -52,14 +54,8 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
     if (asking) return;
     try {
       var n = await Permission.notification.isGranted;
-      if (n) {
-        // the offer alarm channel itself must not be switched off in system settings
-        final android = notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-        final chs = await android?.getNotificationChannels();
-        for (final c in chs ?? <AndroidNotificationChannel>[]) {
-          if (c.id == offerChannel.id && c.importance == Importance.none) n = false;
-        }
-      }
+      // the offer alarm channel itself must not be switched off in system settings
+      if (n && await offerChannelMuted()) n = false;
       final g = await Geolocator.isLocationServiceEnabled();
       final l = await Permission.locationAlways.isGranted;
       final b = await Permission.ignoreBatteryOptimizations.isGranted;
@@ -92,8 +88,10 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
                 .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
                 ?.requestFullScreenIntentPermission();
           } catch (_) {}
-          // channel switched off by the user: send him to the app notification settings
-          await openAppSettings();
+          // الإذن نفسه اتاخد. بنفتح إعدادات النظام بس لو قناة «عروض الطلبات»
+          // نفسها مقفولة: قبل كده كنا بنفتحها على طول، فالمندوب كان بيتودّى
+          // للإعدادات من غير سبب حتى بعد ما يسمح بالإشعارات.
+          if (await offerChannelMuted()) await openAppSettings();
         }
       } else if (!gps) {
         await Geolocator.openLocationSettings();
@@ -113,6 +111,21 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
       asking = false;
     }
     await check();
+  }
+
+  /// هل قناة «عروض الطلبات» نفسها مقفولة من إعدادات النظام؟
+  /// إذن الإشعارات ممكن يكون مفتوح والقناة مكتومة، ودي الحالة اللي محتاجة
+  /// إعدادات النظام — مش مجرد إن الإذن كان مقفول.
+  Future<bool> offerChannelMuted() async {
+    try {
+      final android = notifications
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final chs = await android?.getNotificationChannels();
+      for (final c in chs ?? <AndroidNotificationChannel>[]) {
+        if (c.id == offerChannel.id && c.importance == Importance.none) return true;
+      }
+    } catch (_) {}
+    return false;
   }
 
   Widget row(bool done, String title, String sub) => ListTile(
