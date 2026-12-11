@@ -112,11 +112,26 @@ Future<void> registerPushToken() async {
     try {
       final t = await FirebaseMessaging.instance.getToken();
       if (t == null) continue;
-      await Api.call('POST', 'courier/push-token', body: {'fcm_token': t});
+      await sendPushToken(t);
       if (!_hooked) {
         _hooked = true;
-        FirebaseMessaging.instance.onTokenRefresh.listen((n) => Api.call('POST', 'courier/push-token', body: {'fcm_token': n}));
+        FirebaseMessaging.instance.onTokenRefresh.listen(sendPushToken);
       }
+      return;
+    } catch (_) {}
+  }
+}
+
+/// بيسجّل توكن الإشعارات مع السيرفر، بإعادة محاولة قصيرة لو الشبكة وقعت.
+///
+/// قبل كده مستمع onTokenRefresh كان بيبعت النداء من غير انتظار ولا التقاط خطأ:
+/// أول فشل شبكة كان بيضيع التوكن الجديد لحد فتح التطبيق الجاي، والمندوب يفضل
+/// «متاح» من غير ما العروض توصله وهو مش عارف ليه.
+Future<void> sendPushToken(String t) async {
+  for (final wait in const [0, 5, 20]) {
+    if (wait > 0) await Future<void>.delayed(Duration(seconds: wait));
+    try {
+      await Api.call('POST', 'courier/push-token', body: {'fcm_token': t});
       return;
     } catch (_) {}
   }
