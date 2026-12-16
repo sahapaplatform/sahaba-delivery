@@ -20,6 +20,12 @@ class OtpCode extends StatefulWidget {
 
   /// اسم الحقل اللي قارئ الشاشة بيقوله (كود التفعيل / كود الاستلام).
   final String semanticsLabel;
+
+  /// حدود الصندوق اللي عليه الدور تبقى هادية: ١ بكسل بلون أفتح بدل ٢ بكسل براند.
+  /// في شاشة التفعيل الصندوق الأول بيتحدد من أول لحظة، والحد التقيل هناك كان
+  /// بيتقري كأن الحقل واخد focus والكيبورد فاتح. في شاشة الطلب بيفضل التقيل:
+  /// المندوب بيكتب وهو شايف الطلب ومحتاج يعرف مكان الكتابة بسرعة.
+  final bool softCurrent;
   const OtpCode({
     super.key,
     required this.controller,
@@ -28,6 +34,7 @@ class OtpCode extends StatefulWidget {
     this.focusNode,
     this.onFilled,
     this.semanticsLabel = kOtpFieldLabel,
+    this.softCurrent = false,
   });
 
   @override
@@ -139,8 +146,8 @@ class _OtpCodeState extends State<OtpCode> {
     final filled = _box[i].text.isNotEmpty;
     final current = filled ? false : _firstEmpty == i;
     final side = BorderSide(
-      color: current ? kBrand : kLine,
-      width: current ? 2 : 1,
+      color: current ? (widget.softCurrent ? kBrandLine : kBrand) : kLine,
+      width: current && !widget.softCurrent ? 2 : 1,
     );
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),

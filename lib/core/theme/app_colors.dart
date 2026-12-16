@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 const kBrand = Color(0xFF0F6944);
 const kBrandSoft = Color(0x1A0F6944);
+const kBrandLine = Color(0x800F6944); // حد أخضر هادي — للصندوق اللي عليه الدور من غير ما يبان كأنه واخد focus
 const kBrandTint = Color(0xFFEFF6F1); // خلفية الكروت والأقسام على جهة البراند
 const kInk = Color(0xFF1A2B22); // أسود قريب وفيه مسحة خضرا
 const kMuted = Color(0xFF6B7A71);

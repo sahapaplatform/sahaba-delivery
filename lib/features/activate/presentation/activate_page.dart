@@ -82,7 +82,7 @@ class _ActivateViewState extends State<_ActivateView> {
                     decoration: const InputDecoration(labelText: kPhoneLabel, border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(height: 54, child: OtpCode(controller: code, length: 6)),
+                  SizedBox(height: 54, child: OtpCode(controller: code, length: 6, softCurrent: true)),
                   if (message != null) ...[
                     const SizedBox(height: 10),
                     Text(message, style: const TextStyle(color: Colors.red)),
